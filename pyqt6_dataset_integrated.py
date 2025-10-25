@@ -188,7 +188,8 @@ class FlagRecognitionGUI(QMainWindow):
         }
         
         self.init_ui()
-        self.load_dataset_info()
+        # 延迟加载数据集信息，确保界面完全初始化
+        QTimer.singleShot(100, self.load_dataset_info)
     
     def init_ui(self):
         """初始化用户界面"""
@@ -604,7 +605,8 @@ class FlagRecognitionGUI(QMainWindow):
         self.sample_list.clear()
         
         # 添加国家列表
-        countries = sorted(self.dataset_detector.dataset_info.get('countries', []))
+        countries = sorted(self.dataset_detector.dataset_info.get('countries', []), key=lambda x: x['name'])
+        
         for country_info in countries:
             country_name = country_info['name']
             sample_count = country_info.get('samples', 0)  # 使用'samples'字段
