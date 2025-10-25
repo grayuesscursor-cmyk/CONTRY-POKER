@@ -1,0 +1,97 @@
+[
+  {
+    "filename": "巴西_0_0.jpg",
+    "country": "巴西",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "diamond_circle",
+    "colors": [
+      "#009739",
+      "#FEDD00",
+      "#012169"
+    ],
+    "description": "绿色背景，黄色菱形，蓝色圆圈"
+  },
+  {
+    "filename": "巴西_1_0.jpg",
+    "country": "巴西",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "diamond_circle",
+    "colors": [
+      "#009739",
+      "#FEDD00",
+      "#012169"
+    ],
+    "description": "绿色背景，黄色菱形，蓝色圆圈"
+  },
+  {
+    "filename": "巴西_2_0.jpg",
+    "country": "巴西",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "diamond_circle",
+    "colors": [
+      "#009739",
+      "#FEDD00",
+      "#012169"
+    ],
+    "description": "绿色背景，黄色菱形，蓝色圆圈"
+  },
+  {
+    "filename": "巴西_3_0.jpg",
+    "country": "巴西",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "diamond_circle",
+    "colors": [
+      "#009739",
+      "#FEDD00",
+      "#012169"
+    ],
+    "description": "绿色背景，黄色菱形，蓝色圆圈"
+  },
+  {
+    "filename": "巴西_4_0.jpg",
+    "country": "巴西",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "diamond_circle",
+    "colors": [
+      "#009739",
+      "#FEDD00",
+      "#012169"
+    ],
+    "description": "绿色背景，黄色菱形，蓝色圆圈"
+  }
+]

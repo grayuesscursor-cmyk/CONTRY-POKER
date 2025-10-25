@@ -1,0 +1,202 @@
+{
+  "name": "国旗识别数据集",
+  "version": "1.0",
+  "description": "包含20个国家国旗的合成数据集",
+  "total_samples": 100,
+  "countries": [
+    {
+      "name": "中国",
+      "samples": 5,
+      "pattern": "horizontal_stripes",
+      "colors": [
+        "#FF0000",
+        "#FFFF00"
+      ]
+    },
+    {
+      "name": "美国",
+      "samples": 5,
+      "pattern": "stars_and_stripes",
+      "colors": [
+        "#B22234",
+        "#FFFFFF",
+        "#3C3B6E"
+      ]
+    },
+    {
+      "name": "英国",
+      "samples": 5,
+      "pattern": "union_jack",
+      "colors": [
+        "#012169",
+        "#FFFFFF",
+        "#C8102E"
+      ]
+    },
+    {
+      "name": "法国",
+      "samples": 5,
+      "pattern": "vertical_stripes",
+      "colors": [
+        "#002395",
+        "#FFFFFF",
+        "#ED2939"
+      ]
+    },
+    {
+      "name": "德国",
+      "samples": 5,
+      "pattern": "horizontal_stripes",
+      "colors": [
+        "#000000",
+        "#DD0000",
+        "#FFCE00"
+      ]
+    },
+    {
+      "name": "日本",
+      "samples": 5,
+      "pattern": "circle",
+      "colors": [
+        "#FFFFFF",
+        "#BC002D"
+      ]
+    },
+    {
+      "name": "韩国",
+      "samples": 5,
+      "pattern": "taegukgi",
+      "colors": [
+        "#FFFFFF",
+        "#CD2E3A",
+        "#003478"
+      ]
+    },
+    {
+      "name": "俄罗斯",
+      "samples": 5,
+      "pattern": "horizontal_stripes",
+      "colors": [
+        "#FFFFFF",
+        "#0039A6",
+        "#D52B1E"
+      ]
+    },
+    {
+      "name": "加拿大",
+      "samples": 5,
+      "pattern": "maple_leaf",
+      "colors": [
+        "#FF0000",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "name": "澳大利亚",
+      "samples": 5,
+      "pattern": "union_jack_stars",
+      "colors": [
+        "#00008B",
+        "#FFFFFF",
+        "#FF0000"
+      ]
+    },
+    {
+      "name": "巴西",
+      "samples": 5,
+      "pattern": "diamond_circle",
+      "colors": [
+        "#009739",
+        "#FEDD00",
+        "#012169"
+      ]
+    },
+    {
+      "name": "印度",
+      "samples": 5,
+      "pattern": "horizontal_stripes_wheel",
+      "colors": [
+        "#FF9933",
+        "#FFFFFF",
+        "#138808"
+      ]
+    },
+    {
+      "name": "意大利",
+      "samples": 5,
+      "pattern": "vertical_stripes",
+      "colors": [
+        "#009246",
+        "#FFFFFF",
+        "#CE2B37"
+      ]
+    },
+    {
+      "name": "西班牙",
+      "samples": 5,
+      "pattern": "horizontal_stripes_coat",
+      "colors": [
+        "#C60B1E",
+        "#FFC400",
+        "#FFC400"
+      ]
+    },
+    {
+      "name": "荷兰",
+      "samples": 5,
+      "pattern": "horizontal_stripes",
+      "colors": [
+        "#AE1C28",
+        "#FFFFFF",
+        "#21468B"
+      ]
+    },
+    {
+      "name": "瑞士",
+      "samples": 5,
+      "pattern": "cross",
+      "colors": [
+        "#FF0000",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "name": "瑞典",
+      "samples": 5,
+      "pattern": "cross",
+      "colors": [
+        "#006AA7",
+        "#FECC00"
+      ]
+    },
+    {
+      "name": "挪威",
+      "samples": 5,
+      "pattern": "cross",
+      "colors": [
+        "#EF2B2D",
+        "#FFFFFF",
+        "#002868"
+      ]
+    },
+    {
+      "name": "丹麦",
+      "samples": 5,
+      "pattern": "cross",
+      "colors": [
+        "#C60C30",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "name": "芬兰",
+      "samples": 5,
+      "pattern": "cross",
+      "colors": [
+        "#FFFFFF",
+        "#003580"
+      ]
+    }
+  ],
+  "created_at": "2025-10-25 19:48:20"
+}

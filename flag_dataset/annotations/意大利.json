@@ -1,0 +1,97 @@
+[
+  {
+    "filename": "意大利_0_0.jpg",
+    "country": "意大利",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "vertical_stripes",
+    "colors": [
+      "#009246",
+      "#FFFFFF",
+      "#CE2B37"
+    ],
+    "description": "绿白红垂直条纹"
+  },
+  {
+    "filename": "意大利_1_0.jpg",
+    "country": "意大利",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "vertical_stripes",
+    "colors": [
+      "#009246",
+      "#FFFFFF",
+      "#CE2B37"
+    ],
+    "description": "绿白红垂直条纹"
+  },
+  {
+    "filename": "意大利_2_0.jpg",
+    "country": "意大利",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "vertical_stripes",
+    "colors": [
+      "#009246",
+      "#FFFFFF",
+      "#CE2B37"
+    ],
+    "description": "绿白红垂直条纹"
+  },
+  {
+    "filename": "意大利_3_0.jpg",
+    "country": "意大利",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "vertical_stripes",
+    "colors": [
+      "#009246",
+      "#FFFFFF",
+      "#CE2B37"
+    ],
+    "description": "绿白红垂直条纹"
+  },
+  {
+    "filename": "意大利_4_0.jpg",
+    "country": "意大利",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "vertical_stripes",
+    "colors": [
+      "#009246",
+      "#FFFFFF",
+      "#CE2B37"
+    ],
+    "description": "绿白红垂直条纹"
+  }
+]

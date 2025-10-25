@@ -1,0 +1,97 @@
+[
+  {
+    "filename": "西班牙_0_0.jpg",
+    "country": "西班牙",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "horizontal_stripes_coat",
+    "colors": [
+      "#C60B1E",
+      "#FFC400",
+      "#FFC400"
+    ],
+    "description": "红黄红水平条纹，左侧黄色区域有徽章"
+  },
+  {
+    "filename": "西班牙_1_0.jpg",
+    "country": "西班牙",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "horizontal_stripes_coat",
+    "colors": [
+      "#C60B1E",
+      "#FFC400",
+      "#FFC400"
+    ],
+    "description": "红黄红水平条纹，左侧黄色区域有徽章"
+  },
+  {
+    "filename": "西班牙_2_0.jpg",
+    "country": "西班牙",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "horizontal_stripes_coat",
+    "colors": [
+      "#C60B1E",
+      "#FFC400",
+      "#FFC400"
+    ],
+    "description": "红黄红水平条纹，左侧黄色区域有徽章"
+  },
+  {
+    "filename": "西班牙_3_0.jpg",
+    "country": "西班牙",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "horizontal_stripes_coat",
+    "colors": [
+      "#C60B1E",
+      "#FFC400",
+      "#FFC400"
+    ],
+    "description": "红黄红水平条纹，左侧黄色区域有徽章"
+  },
+  {
+    "filename": "西班牙_4_0.jpg",
+    "country": "西班牙",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "horizontal_stripes_coat",
+    "colors": [
+      "#C60B1E",
+      "#FFC400",
+      "#FFC400"
+    ],
+    "description": "红黄红水平条纹，左侧黄色区域有徽章"
+  }
+]

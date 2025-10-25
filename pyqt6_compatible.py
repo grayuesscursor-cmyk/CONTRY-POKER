@@ -1,0 +1,827 @@
+#!/usr/bin/env python3
+"""
+国旗识别系统 - PyQt6兼容性版本
+解决macOS版本兼容性问题
+"""
+
+import sys
+import os
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
+import json
+from datetime import datetime
+import threading
+import glob
+
+# 设置环境变量解决macOS兼容性问题
+os.environ['QT_MAC_WANTS_LAYER'] = '1'
+os.environ['QT_AUTO_SCREEN_SCALE_FACTOR'] = '1'
+
+try:
+    from PyQt6.QtWidgets import (
+        QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+        QGridLayout, QLabel, QPushButton, QComboBox, QCheckBox, 
+        QTextEdit, QTabWidget, QFileDialog, QMessageBox, QProgressBar,
+        QSlider, QSpinBox, QGroupBox, QSplitter, QScrollArea,
+        QTableWidget, QTableWidgetItem, QHeaderView, QFrame
+    )
+    from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QSize
+    from PyQt6.QtGui import QPixmap, QFont, QIcon, QPalette, QColor, QKeySequence, QShortcut
+    print("✅ PyQt6导入成功")
+except ImportError as e:
+    print(f"❌ PyQt6导入失败: {e}")
+    print("请安装PyQt6: pip3 install PyQt6")
+    sys.exit(1)
+
+# 读取程序规则配置
+def load_program_rules():
+    """加载程序规则配置"""
+    rules = {
+        'exit_on_esc': os.environ.get('FLAG_RECOGNITION_EXIT_ON_ESC', '0') == '1',
+        'font_family': os.environ.get('FLAG_RECOGNITION_FONT_FAMILY', 'Arial'),  # 使用Arial替代黑体
+        'font_size': int(os.environ.get('FLAG_RECOGNITION_FONT_SIZE', '14'))  # 减小字体大小
+    }
+    print(f"📋 程序规则已加载: {rules}")
+    return rules
+
+# 加载规则
+PROGRAM_RULES = load_program_rules()
+
+class DetectionWorker(QThread):
+    """检测工作线程"""
+    finished = pyqtSignal(list)
+    error = pyqtSignal(str)
+    progress = pyqtSignal(int)
+    
+    def __init__(self, image_path, confidence_threshold):
+        super().__init__()
+        self.image_path = image_path
+        self.confidence_threshold = confidence_threshold
+    
+    def run(self):
+        """运行检测"""
+        try:
+            self.progress.emit(10)
+            
+            # 读取图片
+            image = cv2.imread(self.image_path)
+            if image is None:
+                self.error.emit(f"无法读取图片: {self.image_path}")
+                return
+            
+            self.progress.emit(30)
+            
+            # 检测国旗
+            detections = self.detect_flags_simple(image, self.confidence_threshold)
+            
+            self.progress.emit(80)
+            
+            # 生成可视化结果
+            self.generate_visualization(image, detections)
+            
+            self.progress.emit(100)
+            self.finished.emit(detections)
+            
+        except Exception as e:
+            self.error.emit(f"检测过程中出现错误: {e}")
+    
+    def detect_flags_simple(self, image, confidence_threshold=0.5):
+        """简化的国旗检测"""
+        height, width = image.shape[:2]
+        detections = []
+        
+        # 转换为HSV颜色空间
+        hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+        
+        # 定义一些常见国旗颜色的HSV范围
+        color_ranges = [
+            # 红色
+            {'name': '红色', 'lower': np.array([0, 50, 50]), 'upper': np.array([10, 255, 255])},
+            {'name': '红色2', 'lower': np.array([170, 50, 50]), 'upper': np.array([180, 255, 255])},
+            # 蓝色
+            {'name': '蓝色', 'lower': np.array([100, 50, 50]), 'upper': np.array([130, 255, 255])},
+            # 绿色
+            {'name': '绿色', 'lower': np.array([40, 50, 50]), 'upper': np.array([80, 255, 255])},
+            # 黄色
+            {'name': '黄色', 'lower': np.array([20, 50, 50]), 'upper': np.array([30, 255, 255])},
+        ]
+        
+        flag_candidates = []
+        
+        for color_range in color_ranges:
+            # 创建颜色掩码
+            mask = cv2.inRange(hsv, color_range['lower'], color_range['upper'])
+            
+            # 查找轮廓
+            contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            
+            for contour in contours:
+                # 计算轮廓面积
+                area = cv2.contourArea(contour)
+                if area < 1000:  # 过滤太小的区域
+                    continue
+                
+                # 获取边界框
+                x, y, w, h = cv2.boundingRect(contour)
+                
+                # 检查长宽比（国旗通常是矩形的）
+                aspect_ratio = w / h
+                if 0.5 < aspect_ratio < 2.0:  # 合理的国旗长宽比
+                    flag_candidates.append({
+                        'bbox': (x, y, x + w, y + h),
+                        'area': area,
+                        'color': color_range['name'],
+                        'aspect_ratio': aspect_ratio
+                    })
+        
+        # 根据颜色和位置推测国旗
+        for i, candidate in enumerate(flag_candidates[:5]):  # 最多5个候选
+            x1, y1, x2, y2 = candidate['bbox']
+            
+            # 简化的国旗识别逻辑
+            country = self._guess_country_by_color_and_position(candidate, image)
+            confidence = min(0.9, 0.5 + candidate['area'] / 10000)  # 基于面积的置信度
+            
+            detection = {
+                'bbox': {
+                    'x1': float(x1),
+                    'y1': float(y1),
+                    'x2': float(x2),
+                    'y2': float(y2),
+                    'width': float(x2 - x1),
+                    'height': float(y2 - y1),
+                    'center_x': float((x1 + x2) / 2),
+                    'center_y': float((y1 + y2) / 2)
+                },
+                'confidence': confidence,
+                'country': country,
+                'classified_country': country,
+                'classification_confidence': confidence - 0.1,
+                'top5_predictions': [
+                    {'country': country, 'confidence': confidence},
+                    {'country': '其他', 'confidence': 0.2},
+                    {'country': '未知', 'confidence': 0.1}
+                ]
+            }
+            detections.append(detection)
+        
+        return detections
+    
+    def _guess_country_by_color_and_position(self, candidate, image):
+        """根据颜色和位置推测国旗"""
+        color = candidate['color']
+        x1, y1, x2, y2 = candidate['bbox']
+        
+        # 提取区域颜色
+        roi = image[y1:y2, x1:x2]
+        if roi.size == 0:
+            return "未知"
+        
+        # 计算主要颜色
+        mean_color = np.mean(roi, axis=(0, 1))
+        
+        # 简化的颜色匹配
+        if color == '红色':
+            if mean_color[2] > mean_color[1] and mean_color[2] > mean_color[0]:  # 红色为主
+                return "中国"
+            else:
+                return "美国"
+        elif color == '蓝色':
+            if mean_color[0] > mean_color[1] and mean_color[0] > mean_color[2]:  # 蓝色为主
+                return "美国"
+            else:
+                return "英国"
+        elif color == '绿色':
+            return "意大利"
+        elif color == '黄色':
+            return "德国"
+        else:
+            return "其他"
+    
+    def generate_visualization(self, image, detections):
+        """生成可视化结果"""
+        if not detections:
+            return
+        
+        # 在图片上绘制检测框
+        for detection in detections:
+            bbox = detection['bbox']
+            confidence = detection['confidence']
+            country = detection['country']
+            
+            # 绘制边界框
+            cv2.rectangle(image, 
+                         (int(bbox['x1']), int(bbox['y1'])), 
+                         (int(bbox['x2']), int(bbox['y2'])), 
+                         (0, 255, 0), 2)
+            
+            # 添加标签
+            label = f"{country}: {confidence:.2f}"
+            label_size = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 2)[0]
+            
+            # 绘制标签背景
+            cv2.rectangle(image,
+                         (int(bbox['x1']), int(bbox['y1'] - label_size[1] - 10)),
+                         (int(bbox['x1'] + label_size[0]), int(bbox['y1'])),
+                         (0, 255, 0), -1)
+            
+            # 绘制标签文字
+            cv2.putText(image, label,
+                       (int(bbox['x1']), int(bbox['y1'] - 5)),
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 2)
+        
+        # 保存结果图片
+        output_path = f"detected_flags_pyqt6_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
+        cv2.imwrite(output_path, image)
+        self.result_image_path = output_path
+
+class FlagRecognitionGUI(QMainWindow):
+    """国旗识别系统主窗口"""
+    
+    def __init__(self):
+        super().__init__()
+        self.current_image_path = None
+        self.detections = []
+        self.result_image_path = None
+        
+        # 国家信息
+        self.country_info = {
+            "中国": {"name_en": "China", "continent": "亚洲", "capital": "北京", "population": "14.1亿", "area": "960万平方公里"},
+            "美国": {"name_en": "United States", "continent": "北美洲", "capital": "华盛顿", "population": "3.3亿", "area": "937万平方公里"},
+            "英国": {"name_en": "United Kingdom", "continent": "欧洲", "capital": "伦敦", "population": "6700万", "area": "24.4万平方公里"},
+            "法国": {"name_en": "France", "continent": "欧洲", "capital": "巴黎", "population": "6700万", "area": "55.2万平方公里"},
+            "德国": {"name_en": "Germany", "continent": "欧洲", "capital": "柏林", "population": "8300万", "area": "35.7万平方公里"},
+            "日本": {"name_en": "Japan", "continent": "亚洲", "capital": "东京", "population": "1.25亿", "area": "37.8万平方公里"},
+            "韩国": {"name_en": "South Korea", "continent": "亚洲", "capital": "首尔", "population": "5200万", "area": "10万平方公里"},
+            "俄罗斯": {"name_en": "Russia", "continent": "欧洲", "capital": "莫斯科", "population": "1.44亿", "area": "1709万平方公里"},
+            "加拿大": {"name_en": "Canada", "continent": "北美洲", "capital": "渥太华", "population": "3800万", "area": "998万平方公里"},
+            "澳大利亚": {"name_en": "Australia", "continent": "大洋洲", "capital": "堪培拉", "population": "2600万", "area": "769万平方公里"},
+            "巴西": {"name_en": "Brazil", "continent": "南美洲", "capital": "巴西利亚", "population": "2.15亿", "area": "851万平方公里"},
+            "印度": {"name_en": "India", "continent": "亚洲", "capital": "新德里", "population": "13.8亿", "area": "328万平方公里"},
+            "意大利": {"name_en": "Italy", "continent": "欧洲", "capital": "罗马", "population": "6000万", "area": "30.1万平方公里"},
+            "西班牙": {"name_en": "Spain", "continent": "欧洲", "capital": "马德里", "population": "4700万", "area": "50.6万平方公里"},
+            "荷兰": {"name_en": "Netherlands", "continent": "欧洲", "capital": "阿姆斯特丹", "population": "1700万", "area": "4.1万平方公里"},
+            "瑞士": {"name_en": "Switzerland", "continent": "欧洲", "capital": "伯尔尼", "population": "870万", "area": "4.1万平方公里"},
+            "瑞典": {"name_en": "Sweden", "continent": "欧洲", "capital": "斯德哥尔摩", "population": "1000万", "area": "45万平方公里"},
+            "挪威": {"name_en": "Norway", "continent": "欧洲", "capital": "奥斯陆", "population": "540万", "area": "38.5万平方公里"},
+            "丹麦": {"name_en": "Denmark", "continent": "欧洲", "capital": "哥本哈根", "population": "580万", "area": "4.3万平方公里"},
+            "芬兰": {"name_en": "Finland", "continent": "欧洲", "capital": "赫尔辛基", "population": "550万", "area": "33.8万平方公里"}
+        }
+        
+        self.init_ui()
+    
+    def init_ui(self):
+        """初始化用户界面"""
+        self.setWindowTitle("🏳️ 国旗识别系统 - PyQt6版本")
+        self.setGeometry(100, 100, 1200, 800)
+        
+        # 应用程序规则 - 设置字体
+        self.apply_font_rules()
+        
+        # 应用程序规则 - 设置ESC键退出
+        self.setup_esc_key_exit()
+        
+        # 设置样式
+        self.setStyleSheet(f"""
+            QMainWindow {{
+                background-color: #f0f0f0;
+            }}
+            QGroupBox {{
+                font-weight: bold;
+                border: 2px solid #cccccc;
+                border-radius: 5px;
+                margin-top: 1ex;
+                padding-top: 10px;
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QGroupBox::title {{
+                subcontrol-origin: margin;
+                left: 10px;
+                padding: 0 5px 0 5px;
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QPushButton {{
+                background-color: #4CAF50;
+                border: none;
+                color: white;
+                padding: 8px 16px;
+                text-align: center;
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+                border-radius: 4px;
+            }}
+            QPushButton:hover {{
+                background-color: #45a049;
+            }}
+            QPushButton:pressed {{
+                background-color: #3d8b40;
+            }}
+            QPushButton:disabled {{
+                background-color: #cccccc;
+                color: #666666;
+            }}
+            QLabel {{
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QComboBox {{
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QTextEdit {{
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QTableWidget {{
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QTabWidget::pane {{
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+            QTabBar::tab {{
+                font-family: "{PROGRAM_RULES['font_family']}";
+                font-size: {PROGRAM_RULES['font_size']}px;
+            }}
+        """)
+        
+        # 创建中央部件
+        central_widget = QWidget()
+        self.setCentralWidget(central_widget)
+        
+        # 创建主布局
+        main_layout = QHBoxLayout(central_widget)
+        
+        # 创建分割器
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        main_layout.addWidget(splitter)
+        
+        # 左侧控制面板
+        self.create_control_panel(splitter)
+        
+        # 右侧显示区域
+        self.create_display_area(splitter)
+        
+        # 设置分割器比例
+        splitter.setSizes([350, 850])
+        
+        # 创建状态栏
+        self.create_status_bar()
+    
+    def apply_font_rules(self):
+        """应用字体规则"""
+        if PROGRAM_RULES['font_family'] and PROGRAM_RULES['font_size']:
+            print(f"🎨 应用字体规则: {PROGRAM_RULES['font_family']} {PROGRAM_RULES['font_size']}号")
+            
+            # 设置应用程序默认字体
+            app = QApplication.instance()
+            if app:
+                font = QFont(PROGRAM_RULES['font_family'], PROGRAM_RULES['font_size'])
+                app.setFont(font)
+    
+    def setup_esc_key_exit(self):
+        """设置ESC键退出功能"""
+        if PROGRAM_RULES['exit_on_esc']:
+            print("⌨️ 启用ESC键退出功能")
+            
+            # 创建ESC键快捷键
+            esc_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+            esc_shortcut.activated.connect(self.close_application)
+    
+    def close_application(self):
+        """关闭应用程序"""
+        print("🚪 ESC键触发 - 正在退出程序...")
+        
+        # 如果有正在运行的检测线程，先停止
+        if hasattr(self, 'detection_worker') and self.detection_worker.isRunning():
+            self.detection_worker.terminate()
+            self.detection_worker.wait()
+        
+        # 关闭应用程序
+        QApplication.quit()
+    
+    def create_control_panel(self, parent):
+        """创建控制面板"""
+        control_widget = QWidget()
+        control_widget.setMaximumWidth(350)
+        control_layout = QVBoxLayout(control_widget)
+        
+        # 文件操作组
+        file_group = QGroupBox("文件操作")
+        file_layout = QVBoxLayout(file_group)
+        
+        self.load_button = QPushButton("📁 选择图片")
+        self.load_button.clicked.connect(self.load_image)
+        file_layout.addWidget(self.load_button)
+        
+        self.create_test_button = QPushButton("🎨 创建测试图片")
+        self.create_test_button.clicked.connect(self.create_test_image)
+        file_layout.addWidget(self.create_test_button)
+        
+        control_layout.addWidget(file_group)
+        
+        # 检测设置组
+        detect_group = QGroupBox("检测设置")
+        detect_layout = QVBoxLayout(detect_group)
+        
+        # 置信度阈值
+        confidence_layout = QHBoxLayout()
+        confidence_layout.addWidget(QLabel("置信度阈值:"))
+        self.confidence_slider = QSlider(Qt.Orientation.Horizontal)
+        self.confidence_slider.setMinimum(10)
+        self.confidence_slider.setMaximum(100)
+        self.confidence_slider.setValue(50)
+        self.confidence_slider.valueChanged.connect(self.update_confidence_label)
+        confidence_layout.addWidget(self.confidence_slider)
+        
+        self.confidence_label = QLabel("0.5")
+        self.confidence_label.setMinimumWidth(40)
+        confidence_layout.addWidget(self.confidence_label)
+        
+        detect_layout.addLayout(confidence_layout)
+        
+        # 检测按钮
+        self.detect_button = QPushButton("🔍 开始检测")
+        self.detect_button.clicked.connect(self.start_detection)
+        detect_layout.addWidget(self.detect_button)
+        
+        # 进度条
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setVisible(False)
+        detect_layout.addWidget(self.progress_bar)
+        
+        control_layout.addWidget(detect_group)
+        
+        # 保存操作组
+        save_group = QGroupBox("保存操作")
+        save_layout = QVBoxLayout(save_group)
+        
+        self.save_results_button = QPushButton("💾 保存结果")
+        self.save_results_button.clicked.connect(self.save_results)
+        self.save_results_button.setEnabled(False)
+        save_layout.addWidget(self.save_results_button)
+        
+        self.save_image_button = QPushButton("🖼️ 保存图片")
+        self.save_image_button.clicked.connect(self.save_image)
+        self.save_image_button.setEnabled(False)
+        save_layout.addWidget(self.save_image_button)
+        
+        control_layout.addWidget(save_group)
+        
+        # 国家信息组
+        country_group = QGroupBox("支持的国家")
+        country_layout = QVBoxLayout(country_group)
+        
+        self.country_combo = QComboBox()
+        self.country_combo.addItems(sorted(self.country_info.keys()))
+        self.country_combo.currentTextChanged.connect(self.show_country_info)
+        country_layout.addWidget(self.country_combo)
+        
+        self.country_info_text = QTextEdit()
+        self.country_info_text.setMaximumHeight(120)
+        self.country_info_text.setReadOnly(True)
+        country_layout.addWidget(self.country_info_text)
+        
+        control_layout.addWidget(country_group)
+        
+        # 添加弹性空间
+        control_layout.addStretch()
+        
+        parent.addWidget(control_widget)
+    
+    def create_display_area(self, parent):
+        """创建显示区域"""
+        display_widget = QWidget()
+        display_layout = QVBoxLayout(display_widget)
+        
+        # 创建标签页
+        self.tab_widget = QTabWidget()
+        
+        # 图片显示标签页
+        self.image_tab = QWidget()
+        image_layout = QVBoxLayout(self.image_tab)
+        
+        # 图片显示区域
+        self.image_label = QLabel("请选择图片文件")
+        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image_label.setStyleSheet("""
+            QLabel {
+                border: 2px dashed #cccccc;
+                border-radius: 10px;
+                background-color: white;
+                font-size: 16px;
+                color: #666666;
+            }
+        """)
+        
+        # 创建滚动区域
+        scroll_area = QScrollArea()
+        scroll_area.setWidget(self.image_label)
+        scroll_area.setWidgetResizable(True)
+        image_layout.addWidget(scroll_area)
+        
+        self.tab_widget.addTab(self.image_tab, "🖼️ 图片显示")
+        
+        # 检测结果标签页
+        self.results_tab = QWidget()
+        results_layout = QVBoxLayout(self.results_tab)
+        
+        # 结果表格
+        self.results_table = QTableWidget()
+        self.results_table.setColumnCount(5)
+        self.results_table.setHorizontalHeaderLabels([
+            "序号", "国家", "位置", "大小", "置信度"
+        ])
+        
+        # 设置表格属性
+        header = self.results_table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        
+        results_layout.addWidget(self.results_table)
+        
+        self.tab_widget.addTab(self.results_tab, "📊 检测结果")
+        
+        # 统计信息标签页
+        self.stats_tab = QWidget()
+        stats_layout = QVBoxLayout(self.stats_tab)
+        
+        self.stats_text = QTextEdit()
+        self.stats_text.setReadOnly(True)
+        stats_layout.addWidget(self.stats_text)
+        
+        self.tab_widget.addTab(self.stats_tab, "📈 统计信息")
+        
+        display_layout.addWidget(self.tab_widget)
+        
+        parent.addWidget(display_widget)
+    
+    def create_status_bar(self):
+        """创建状态栏"""
+        self.status_bar = self.statusBar()
+        self.status_bar.showMessage("就绪")
+    
+    def update_confidence_label(self, value):
+        """更新置信度标签"""
+        confidence = value / 100.0
+        self.confidence_label.setText(f"{confidence:.1f}")
+    
+    def load_image(self):
+        """加载图片文件"""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "选择图片文件",
+            "",
+            "图片文件 (*.jpg *.jpeg *.png *.bmp *.gif);;所有文件 (*.*)"
+        )
+        
+        if file_path:
+            self.current_image_path = file_path
+            self.display_image(file_path)
+            self.status_bar.showMessage(f"已加载图片: {os.path.basename(file_path)}")
+    
+    def create_test_image(self):
+        """创建测试图片"""
+        try:
+            # 创建一个包含模拟国旗的测试图片
+            width, height = 800, 600
+            image = Image.new('RGB', (width, height), 'white')
+            draw = ImageDraw.Draw(image)
+            
+            # 绘制一些模拟的国旗
+            flags = [
+                {'name': '中国国旗', 'color': 'red', 'pos': (100, 100), 'size': (120, 80)},
+                {'name': '美国国旗', 'color': 'blue', 'pos': (300, 150), 'size': (100, 60)},
+                {'name': '英国国旗', 'color': 'darkblue', 'pos': (500, 200), 'size': (90, 60)},
+                {'name': '法国国旗', 'color': 'navy', 'pos': (200, 350), 'size': (110, 70)},
+                {'name': '德国国旗', 'color': 'black', 'pos': (450, 400), 'size': (100, 65)}
+            ]
+            
+            for flag in flags:
+                x, y = flag['pos']
+                w, h = flag['size']
+                draw.rectangle([x, y, x + w, y + h], fill=flag['color'], outline='black', width=2)
+                draw.text((x, y - 20), flag['name'], fill='black')
+            
+            # 保存测试图片
+            test_path = "test_flags_pyqt6_compatible.jpg"
+            image.save(test_path)
+            
+            self.current_image_path = test_path
+            self.display_image(test_path)
+            self.status_bar.showMessage("已创建测试图片")
+            
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"创建测试图片失败: {e}")
+    
+    def display_image(self, image_path):
+        """显示图片"""
+        try:
+            # 打开图片
+            pixmap = QPixmap(image_path)
+            
+            # 缩放图片以适应显示区域
+            scaled_pixmap = pixmap.scaled(600, 400, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            
+            # 更新显示
+            self.image_label.setPixmap(scaled_pixmap)
+            
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"显示图片失败: {e}")
+    
+    def start_detection(self):
+        """开始检测"""
+        if not self.current_image_path:
+            QMessageBox.warning(self, "警告", "请先选择或创建图片")
+            return
+        
+        # 禁用检测按钮
+        self.detect_button.setEnabled(False)
+        self.progress_bar.setVisible(True)
+        self.progress_bar.setValue(0)
+        
+        # 获取置信度阈值
+        confidence_threshold = self.confidence_slider.value() / 100.0
+        
+        # 创建检测线程
+        self.detection_worker = DetectionWorker(self.current_image_path, confidence_threshold)
+        self.detection_worker.finished.connect(self.on_detection_finished)
+        self.detection_worker.error.connect(self.on_detection_error)
+        self.detection_worker.progress.connect(self.progress_bar.setValue)
+        
+        # 启动检测
+        self.detection_worker.start()
+        self.status_bar.showMessage("正在检测...")
+    
+    def on_detection_finished(self, detections):
+        """检测完成回调"""
+        self.detections = detections
+        
+        # 恢复UI状态
+        self.detect_button.setEnabled(True)
+        self.progress_bar.setVisible(False)
+        self.save_results_button.setEnabled(True)
+        self.save_image_button.setEnabled(True)
+        
+        if not detections:
+            self.status_bar.showMessage("未检测到国旗")
+            QMessageBox.information(self, "检测结果", "未检测到任何国旗")
+            return
+        
+        # 更新结果显示
+        self.update_results_display(detections)
+        self.update_stats_display(detections)
+        
+        # 更新图片显示（如果有结果图片）
+        if hasattr(self.detection_worker, 'result_image_path'):
+            self.display_image(self.detection_worker.result_image_path)
+        
+        self.status_bar.showMessage(f"检测完成 - 发现 {len(detections)} 个国旗")
+        QMessageBox.information(self, "检测完成", f"检测完成！发现 {len(detections)} 个国旗")
+    
+    def on_detection_error(self, error_message):
+        """检测错误回调"""
+        self.detect_button.setEnabled(True)
+        self.progress_bar.setVisible(False)
+        self.status_bar.showMessage("检测失败")
+        QMessageBox.critical(self, "检测错误", error_message)
+    
+    def update_results_display(self, detections):
+        """更新结果显示"""
+        self.results_table.setRowCount(len(detections))
+        
+        for i, detection in enumerate(detections):
+            bbox = detection['bbox']
+            country = detection['classified_country']
+            confidence = detection['confidence']
+            
+            # 填充表格数据
+            self.results_table.setItem(i, 0, QTableWidgetItem(str(i + 1)))
+            self.results_table.setItem(i, 1, QTableWidgetItem(country))
+            self.results_table.setItem(i, 2, QTableWidgetItem(f"({bbox['x1']:.0f}, {bbox['y1']:.0f}) - ({bbox['x2']:.0f}, {bbox['y2']:.0f})"))
+            self.results_table.setItem(i, 3, QTableWidgetItem(f"{bbox['width']:.0f} × {bbox['height']:.0f}"))
+            self.results_table.setItem(i, 4, QTableWidgetItem(f"{confidence:.2f}"))
+        
+        # 切换到结果标签页
+        self.tab_widget.setCurrentIndex(1)
+    
+    def update_stats_display(self, detections):
+        """更新统计信息显示"""
+        if not detections:
+            self.stats_text.setText("无检测结果")
+            return
+        
+        countries = list(set([det['country'] for det in detections]))
+        avg_confidence = sum([det['confidence'] for det in detections]) / len(detections)
+        
+        stats_text = f"""📊 检测统计信息
+{'='*50}
+
+🏳️ 总国旗数: {len(detections)}
+🌍 检测到的国家: {', '.join(countries)}
+📈 平均置信度: {avg_confidence:.2f}
+
+📋 详细统计:
+"""
+        
+        for country in countries:
+            country_detections = [det for det in detections if det['country'] == country]
+            count = len(country_detections)
+            avg_conf = sum([det['confidence'] for det in country_detections]) / count
+            stats_text += f"  • {country}: {count}个 (平均置信度: {avg_conf:.2f})\n"
+        
+        self.stats_text.setText(stats_text)
+    
+    def show_country_info(self, country):
+        """显示国家信息"""
+        if country in self.country_info:
+            info = self.country_info[country]
+            info_text = f"""国家: {country}
+英文名: {info['name_en']}
+大洲: {info['continent']}
+首都: {info['capital']}
+人口: {info['population']}
+面积: {info['area']}
+"""
+            self.country_info_text.setText(info_text)
+    
+    def save_results(self):
+        """保存检测结果"""
+        if not self.detections:
+            QMessageBox.warning(self, "警告", "没有检测结果可保存")
+            return
+        
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "保存检测结果",
+            f"flag_detection_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+            "JSON文件 (*.json);;所有文件 (*.*)"
+        )
+        
+        if file_path:
+            try:
+                confidence_threshold = self.confidence_slider.value() / 100.0
+                
+                result_data = {
+                    'timestamp': datetime.now().isoformat(),
+                    'input_image': self.current_image_path,
+                    'confidence_threshold': confidence_threshold,
+                    'detections': self.detections,
+                    'summary': {
+                        'total_flags': len(self.detections),
+                        'countries': list(set([det['country'] for det in self.detections])),
+                        'average_confidence': sum([det['confidence'] for det in self.detections]) / len(self.detections)
+                    }
+                }
+                
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    json.dump(result_data, f, ensure_ascii=False, indent=2)
+                
+                QMessageBox.information(self, "成功", f"结果已保存到: {file_path}")
+                
+            except Exception as e:
+                QMessageBox.critical(self, "错误", f"保存失败: {e}")
+    
+    def save_image(self):
+        """保存结果图片"""
+        if not hasattr(self.detection_worker, 'result_image_path') or not os.path.exists(self.detection_worker.result_image_path):
+            QMessageBox.warning(self, "警告", "没有结果图片可保存")
+            return
+        
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "保存结果图片",
+            f"detected_flags_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg",
+            "JPEG文件 (*.jpg);;PNG文件 (*.png);;所有文件 (*.*)"
+        )
+        
+        if file_path:
+            try:
+                import shutil
+                shutil.copy2(self.detection_worker.result_image_path, file_path)
+                QMessageBox.information(self, "成功", f"图片已保存到: {file_path}")
+                
+            except Exception as e:
+                QMessageBox.critical(self, "错误", f"保存失败: {e}")
+
+def main():
+    """主函数"""
+    app = QApplication(sys.argv)
+    
+    # 设置应用程序信息
+    app.setApplicationName("国旗识别系统")
+    app.setApplicationVersion("1.0")
+    app.setOrganizationName("Flag Recognition System")
+    
+    # 创建主窗口
+    window = FlagRecognitionGUI()
+    window.show()
+    
+    # 运行应用程序
+    sys.exit(app.exec())
+
+if __name__ == "__main__":
+    main()

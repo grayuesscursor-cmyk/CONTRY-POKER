@@ -1,0 +1,97 @@
+[
+  {
+    "filename": "英国_0_0.jpg",
+    "country": "英国",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "union_jack",
+    "colors": [
+      "#012169",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "description": "蓝色背景，白色和红色十字"
+  },
+  {
+    "filename": "英国_1_0.jpg",
+    "country": "英国",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "union_jack",
+    "colors": [
+      "#012169",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "description": "蓝色背景，白色和红色十字"
+  },
+  {
+    "filename": "英国_2_0.jpg",
+    "country": "英国",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "union_jack",
+    "colors": [
+      "#012169",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "description": "蓝色背景，白色和红色十字"
+  },
+  {
+    "filename": "英国_3_0.jpg",
+    "country": "英国",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "union_jack",
+    "colors": [
+      "#012169",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "description": "蓝色背景，白色和红色十字"
+  },
+  {
+    "filename": "英国_4_0.jpg",
+    "country": "英国",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "union_jack",
+    "colors": [
+      "#012169",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "description": "蓝色背景，白色和红色十字"
+  }
+]

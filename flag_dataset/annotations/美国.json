@@ -1,0 +1,97 @@
+[
+  {
+    "filename": "美国_0_0.jpg",
+    "country": "美国",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "stars_and_stripes",
+    "colors": [
+      "#B22234",
+      "#FFFFFF",
+      "#3C3B6E"
+    ],
+    "description": "红白条纹，左上角蓝色区域配白色星星"
+  },
+  {
+    "filename": "美国_1_0.jpg",
+    "country": "美国",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "stars_and_stripes",
+    "colors": [
+      "#B22234",
+      "#FFFFFF",
+      "#3C3B6E"
+    ],
+    "description": "红白条纹，左上角蓝色区域配白色星星"
+  },
+  {
+    "filename": "美国_2_0.jpg",
+    "country": "美国",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "stars_and_stripes",
+    "colors": [
+      "#B22234",
+      "#FFFFFF",
+      "#3C3B6E"
+    ],
+    "description": "红白条纹，左上角蓝色区域配白色星星"
+  },
+  {
+    "filename": "美国_3_0.jpg",
+    "country": "美国",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "stars_and_stripes",
+    "colors": [
+      "#B22234",
+      "#FFFFFF",
+      "#3C3B6E"
+    ],
+    "description": "红白条纹，左上角蓝色区域配白色星星"
+  },
+  {
+    "filename": "美国_4_0.jpg",
+    "country": "美国",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "stars_and_stripes",
+    "colors": [
+      "#B22234",
+      "#FFFFFF",
+      "#3C3B6E"
+    ],
+    "description": "红白条纹，左上角蓝色区域配白色星星"
+  }
+]

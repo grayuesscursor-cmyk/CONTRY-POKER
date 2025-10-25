@@ -1,0 +1,92 @@
+[
+  {
+    "filename": "中国_0_0.jpg",
+    "country": "中国",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FF0000",
+      "#FFFF00"
+    ],
+    "description": "红色背景，左上角黄色五角星"
+  },
+  {
+    "filename": "中国_1_0.jpg",
+    "country": "中国",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FF0000",
+      "#FFFF00"
+    ],
+    "description": "红色背景，左上角黄色五角星"
+  },
+  {
+    "filename": "中国_2_0.jpg",
+    "country": "中国",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FF0000",
+      "#FFFF00"
+    ],
+    "description": "红色背景，左上角黄色五角星"
+  },
+  {
+    "filename": "中国_3_0.jpg",
+    "country": "中国",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FF0000",
+      "#FFFF00"
+    ],
+    "description": "红色背景，左上角黄色五角星"
+  },
+  {
+    "filename": "中国_4_0.jpg",
+    "country": "中国",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FF0000",
+      "#FFFF00"
+    ],
+    "description": "红色背景，左上角黄色五角星"
+  }
+]

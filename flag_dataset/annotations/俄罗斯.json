@@ -1,0 +1,97 @@
+[
+  {
+    "filename": "俄罗斯_0_0.jpg",
+    "country": "俄罗斯",
+    "width": 200,
+    "height": 120,
+    "bbox": [
+      0,
+      0,
+      200,
+      120
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FFFFFF",
+      "#0039A6",
+      "#D52B1E"
+    ],
+    "description": "白蓝红水平条纹"
+  },
+  {
+    "filename": "俄罗斯_1_0.jpg",
+    "country": "俄罗斯",
+    "width": 300,
+    "height": 180,
+    "bbox": [
+      0,
+      0,
+      300,
+      180
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FFFFFF",
+      "#0039A6",
+      "#D52B1E"
+    ],
+    "description": "白蓝红水平条纹"
+  },
+  {
+    "filename": "俄罗斯_2_0.jpg",
+    "country": "俄罗斯",
+    "width": 150,
+    "height": 90,
+    "bbox": [
+      0,
+      0,
+      150,
+      90
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FFFFFF",
+      "#0039A6",
+      "#D52B1E"
+    ],
+    "description": "白蓝红水平条纹"
+  },
+  {
+    "filename": "俄罗斯_3_0.jpg",
+    "country": "俄罗斯",
+    "width": 400,
+    "height": 240,
+    "bbox": [
+      0,
+      0,
+      400,
+      240
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FFFFFF",
+      "#0039A6",
+      "#D52B1E"
+    ],
+    "description": "白蓝红水平条纹"
+  },
+  {
+    "filename": "俄罗斯_4_0.jpg",
+    "country": "俄罗斯",
+    "width": 100,
+    "height": 60,
+    "bbox": [
+      0,
+      0,
+      100,
+      60
+    ],
+    "pattern": "horizontal_stripes",
+    "colors": [
+      "#FFFFFF",
+      "#0039A6",
+      "#D52B1E"
+    ],
+    "description": "白蓝红水平条纹"
+  }
+]
