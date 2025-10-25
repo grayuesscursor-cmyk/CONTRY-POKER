@@ -526,9 +526,14 @@ class FlagRecognitionGUI(QMainWindow):
         self.dataset_tab = QWidget()
         dataset_tab_layout = QHBoxLayout(self.dataset_tab)
         
+        # 创建水平分割器
+        dataset_splitter = QSplitter(Qt.Orientation.Horizontal)
+        dataset_tab_layout.addWidget(dataset_splitter)
+        
         # 左侧：国家列表
         left_panel = QWidget()
-        left_panel.setMaximumWidth(200)
+        left_panel.setMaximumWidth(250)
+        left_panel.setMinimumWidth(200)
         left_layout = QVBoxLayout(left_panel)
         
         left_layout.addWidget(QLabel("国家列表:"))
@@ -536,31 +541,53 @@ class FlagRecognitionGUI(QMainWindow):
         self.country_list.itemClicked.connect(self.on_country_selected)
         left_layout.addWidget(self.country_list)
         
-        dataset_tab_layout.addWidget(left_panel)
+        dataset_splitter.addWidget(left_panel)
         
-        # 右侧：样本预览
+        # 右侧：样本预览区域
         right_panel = QWidget()
         right_layout = QVBoxLayout(right_panel)
         
-        right_layout.addWidget(QLabel("样本预览:"))
+        # 样本文件列表
+        sample_group = QGroupBox("样本文件")
+        sample_group_layout = QVBoxLayout(sample_group)
+        
         self.sample_list = QListWidget()
         self.sample_list.itemClicked.connect(self.on_sample_selected)
-        right_layout.addWidget(self.sample_list)
+        self.sample_list.setMaximumHeight(150)  # 限制高度
+        sample_group_layout.addWidget(self.sample_list)
         
-        # 样本图片显示
+        right_layout.addWidget(sample_group)
+        
+        # 样本图片显示区域
+        image_group = QGroupBox("图片预览")
+        image_group_layout = QVBoxLayout(image_group)
+        
         self.sample_image_label = QLabel("选择样本查看")
         self.sample_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.sample_image_label.setStyleSheet("""
             QLabel {
-                border: 1px solid #cccccc;
-                border-radius: 5px;
+                border: 2px solid #cccccc;
+                border-radius: 8px;
                 background-color: white;
-                min-height: 200px;
+                min-height: 300px;
+                font-size: 16px;
+                color: #666666;
             }
         """)
-        right_layout.addWidget(self.sample_image_label)
         
-        dataset_tab_layout.addWidget(right_panel)
+        # 创建滚动区域用于图片显示
+        image_scroll = QScrollArea()
+        image_scroll.setWidget(self.sample_image_label)
+        image_scroll.setWidgetResizable(True)
+        image_scroll.setMinimumHeight(300)
+        
+        image_group_layout.addWidget(image_scroll)
+        right_layout.addWidget(image_group)
+        
+        dataset_splitter.addWidget(right_panel)
+        
+        # 设置分割器比例
+        dataset_splitter.setSizes([200, 600])
         
         self.tab_widget.addTab(self.dataset_tab, "📂 数据集浏览")
         
@@ -643,9 +670,34 @@ class FlagRecognitionGUI(QMainWindow):
     def display_sample_image(self, image_path):
         """显示样本图片"""
         try:
+            if not os.path.exists(image_path):
+                self.sample_image_label.setText(f"文件不存在: {os.path.basename(image_path)}")
+                return
+            
             pixmap = QPixmap(image_path)
-            scaled_pixmap = pixmap.scaled(300, 200, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            if pixmap.isNull():
+                self.sample_image_label.setText(f"无法加载图片: {os.path.basename(image_path)}")
+                return
+            
+            # 获取标签的可用大小
+            label_size = self.sample_image_label.size()
+            if label_size.width() <= 0 or label_size.height() <= 0:
+                # 如果标签还没有正确初始化，使用默认大小
+                label_size = QSize(400, 300)
+            
+            # 计算合适的缩放比例
+            max_width = min(400, label_size.width() - 20)
+            max_height = min(300, label_size.height() - 20)
+            
+            scaled_pixmap = pixmap.scaled(
+                max_width, max_height, 
+                Qt.AspectRatioMode.KeepAspectRatio, 
+                Qt.TransformationMode.SmoothTransformation
+            )
+            
             self.sample_image_label.setPixmap(scaled_pixmap)
+            self.sample_image_label.setScaledContents(False)  # 保持比例
+            
         except Exception as e:
             self.sample_image_label.setText(f"显示失败: {e}")
     
