@@ -311,7 +311,16 @@ class DetectionDetailsDialog(QDialog):
         # 转换为QPixmap显示
         height, width, channel = result_image.shape
         bytes_per_line = 3 * width
-        q_image = QImage(result_image.data, width, height, bytes_per_line, QImage.Format.Format_RGB888).rgbSwapped()
+        
+        # 确保数据是连续的
+        if not result_image.flags['C_CONTIGUOUS']:
+            result_image = np.ascontiguousarray(result_image)
+        
+        # 转换BGR到RGB
+        rgb_image = cv2.cvtColor(result_image, cv2.COLOR_BGR2RGB)
+        
+        # 创建QImage
+        q_image = QImage(rgb_image.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
         
         # 缩放图像以适应标签
         pixmap = QPixmap.fromImage(q_image)
@@ -339,7 +348,16 @@ class DetectionDetailsDialog(QDialog):
         # 转换为QPixmap显示
         height, width, channel = cropped.shape
         bytes_per_line = 3 * width
-        q_image = QImage(cropped.data, width, height, bytes_per_line, QImage.Format.Format_RGB888).rgbSwapped()
+        
+        # 确保数据是连续的
+        if not cropped.flags['C_CONTIGUOUS']:
+            cropped = np.ascontiguousarray(cropped)
+        
+        # 转换BGR到RGB
+        rgb_cropped = cv2.cvtColor(cropped, cv2.COLOR_BGR2RGB)
+        
+        # 创建QImage
+        q_image = QImage(rgb_cropped.data, width, height, bytes_per_line, QImage.Format.Format_RGB888)
         
         # 缩放图像以适应标签
         pixmap = QPixmap.fromImage(q_image)
