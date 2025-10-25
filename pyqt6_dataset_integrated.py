@@ -143,14 +143,33 @@ class DatasetWorker(QThread):
         image_path = self.params.get('image_path')
         confidence_threshold = self.params.get('confidence_threshold', 0.5)
         
+        if not os.path.exists(image_path):
+            self.error.emit(f"图片文件不存在: {image_path}")
+            return
+        
+        print(f"🔍 开始检测图片: {os.path.basename(image_path)}")
         detections = detector.detect_flags_in_image(image_path, confidence_threshold)
         
         self.progress.emit(80)
         
+        # 保存检测结果到检测器实例
+        detector.last_detections = detections
+        
         # 生成可视化结果
-        detector.generate_visualization(image_path, detections)
+        try:
+            result_image_path = detector.generate_visualization(image_path, detections)
+            detector.result_image_path = result_image_path
+        except Exception as e:
+            print(f"⚠️ 可视化生成失败: {e}")
+            detector.result_image_path = image_path
         
         self.progress.emit(100)
+        
+        # 将检测器实例保存到全局变量，供GUI使用
+        import sys
+        if hasattr(sys, '_gui_instance'):
+            sys._gui_instance.dataset_detector = detector
+        
         self.finished.emit("检测完成")
 
 class FlagRecognitionGUI(QMainWindow):
@@ -162,6 +181,10 @@ class FlagRecognitionGUI(QMainWindow):
         self.detections = []
         self.result_image_path = None
         self.dataset_detector = None
+        
+        # 保存GUI实例引用到全局变量，供工作线程使用
+        import sys
+        sys._gui_instance = self
         
         # 国家信息
         self.country_info = {
@@ -959,7 +982,8 @@ class FlagRecognitionGUI(QMainWindow):
         
         for i, detection in enumerate(detections):
             bbox = detection['bbox']
-            country = detection['classified_country']
+            # 使用正确的字段名
+            country = detection.get('country', '未知')
             confidence = detection['confidence']
             
             # 填充表格数据

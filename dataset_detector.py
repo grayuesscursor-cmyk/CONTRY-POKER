@@ -370,10 +370,23 @@ class FlagDetectionSystem:
         # 获取数据集中的样本作为模板
         sample_files = glob.glob(os.path.join(self.samples_dir, "*.jpg"))
         
-        for sample_file in sample_files[:10]:  # 限制模板数量
+        # 限制模板数量，避免计算时间过长
+        max_templates = min(5, len(sample_files))
+        sample_files = sample_files[:max_templates]
+        
+        print(f"🔍 使用 {len(sample_files)} 个模板进行匹配...")
+        
+        for i, sample_file in enumerate(sample_files):
             template = cv2.imread(sample_file)
             if template is None:
                 continue
+            
+            # 如果模板太大，缩放模板
+            if template.shape[0] > image.shape[0] or template.shape[1] > image.shape[1]:
+                scale = min(image.shape[0] / template.shape[0], image.shape[1] / template.shape[1])
+                new_width = int(template.shape[1] * scale)
+                new_height = int(template.shape[0] * scale)
+                template = cv2.resize(template, (new_width, new_height))
             
             # 模板匹配
             result = cv2.matchTemplate(image, template, cv2.TM_CCOEFF_NORMED)
@@ -383,7 +396,14 @@ class FlagDetectionSystem:
             filename = os.path.basename(sample_file)
             country = filename.split('_')[0]
             
+            # 限制检测结果数量，避免过多结果
+            max_detections_per_template = 3
+            detection_count = 0
+            
             for pt in zip(*locations[::-1]):
+                if detection_count >= max_detections_per_template:
+                    break
+                    
                 h, w = template.shape[:2]
                 confidence = result[pt[1], pt[0]]
                 
@@ -404,7 +424,9 @@ class FlagDetectionSystem:
                     'pattern': 'template'
                 }
                 detections.append(detection)
+                detection_count += 1
         
+        print(f"✅ 模板匹配完成，发现 {len(detections)} 个候选")
         return detections
     
     def detect_by_contour_analysis(self, image, confidence_threshold):
@@ -419,6 +441,12 @@ class FlagDetectionSystem:
         
         # 查找轮廓
         contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        
+        # 限制处理的轮廓数量
+        max_contours = min(20, len(contours))
+        contours = sorted(contours, key=cv2.contourArea, reverse=True)[:max_contours]
+        
+        print(f"🔍 分析 {len(contours)} 个轮廓...")
         
         for contour in contours:
             area = cv2.contourArea(contour)
@@ -456,6 +484,7 @@ class FlagDetectionSystem:
                             }
                             detections.append(detection)
         
+        print(f"✅ 轮廓分析完成，发现 {len(detections)} 个候选")
         return detections
     
     def merge_detections(self, detections):
@@ -591,6 +620,64 @@ class FlagDetectionSystem:
                 return country
         
         return None
+    
+    def generate_visualization(self, image_path, detections):
+        """生成检测结果可视化图片"""
+        if not detections:
+            return image_path
+        
+        # 读取原图
+        image = cv2.imread(image_path)
+        if image is None:
+            return image_path
+        
+        # 在图片上绘制检测结果
+        result_image = image.copy()
+        
+        for i, detection in enumerate(detections):
+            bbox = detection['bbox']
+            country = detection['country']
+            confidence = detection['confidence']
+            
+            # 绘制边界框
+            x1, y1 = int(bbox['x1']), int(bbox['y1'])
+            x2, y2 = int(bbox['x2']), int(bbox['y2'])
+            
+            # 根据置信度选择颜色
+            if confidence > 0.7:
+                color = (0, 255, 0)  # 绿色 - 高置信度
+            elif confidence > 0.5:
+                color = (0, 255, 255)  # 黄色 - 中等置信度
+            else:
+                color = (0, 0, 255)  # 红色 - 低置信度
+            
+            # 绘制矩形框
+            cv2.rectangle(result_image, (x1, y1), (x2, y2), color, 2)
+            
+            # 绘制标签
+            label = f"{country} ({confidence:.2f})"
+            label_size = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)[0]
+            
+            # 标签背景
+            cv2.rectangle(result_image, (x1, y1 - label_size[1] - 10), 
+                         (x1 + label_size[0], y1), color, -1)
+            
+            # 标签文字
+            cv2.putText(result_image, label, (x1, y1 - 5), 
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+        
+        # 保存结果图片
+        result_dir = "detection_results"
+        os.makedirs(result_dir, exist_ok=True)
+        
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        result_filename = f"detection_result_{timestamp}.jpg"
+        result_path = os.path.join(result_dir, result_filename)
+        
+        cv2.imwrite(result_path, result_image)
+        print(f"✅ 检测结果已保存: {result_path}")
+        
+        return result_path
 
 def main():
     """主函数"""
