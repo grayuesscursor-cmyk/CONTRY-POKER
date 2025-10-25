@@ -42,7 +42,8 @@ class FlagDetectionSystem:
         for country_info in self.dataset_info.get("countries", []):
             patterns[country_info["name"]] = {
                 "pattern": country_info["pattern"],
-                "colors": country_info["colors"]
+                "colors": country_info["colors"],
+                "samples": country_info.get("samples", 0)
             }
         return patterns
     
