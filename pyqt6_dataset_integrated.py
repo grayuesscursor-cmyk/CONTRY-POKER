@@ -26,10 +26,11 @@ try:
         QTextEdit, QTabWidget, QFileDialog, QMessageBox, QProgressBar,
         QSlider, QSpinBox, QGroupBox, QSplitter, QScrollArea,
         QTableWidget, QTableWidgetItem, QHeaderView, QFrame,
-        QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem
+        QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem,
+        QDialog
     )
     from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QSize
-    from PyQt6.QtGui import QPixmap, QFont, QIcon, QPalette, QColor, QKeySequence, QShortcut
+    from PyQt6.QtGui import QPixmap, QFont, QIcon, QPalette, QColor, QKeySequence, QShortcut, QImage
     print("✅ PyQt6导入成功")
 except ImportError as e:
     print(f"❌ PyQt6导入失败: {e}")
@@ -61,6 +62,320 @@ def load_program_rules():
 
 # 加载规则
 PROGRAM_RULES = load_program_rules()
+
+class DetectionDetailsDialog(QDialog):
+    """检测详细信息弹窗"""
+    
+    def __init__(self, detection, index, image_path, parent=None):
+        super().__init__(parent)
+        self.detection = detection
+        self.index = index
+        self.image_path = image_path
+        self.parent_window = parent
+        
+        self.setWindowTitle(f"检测详情 - #{index}")
+        self.setModal(True)
+        self.resize(800, 600)
+        
+        self.init_ui()
+        self.load_detection_data()
+    
+    def init_ui(self):
+        """初始化界面"""
+        layout = QVBoxLayout(self)
+        
+        # 标题
+        title_label = QLabel(f"🏳️ 检测详情 - #{self.index}")
+        title_label.setStyleSheet("font-size: 18px; font-weight: bold; margin: 10px;")
+        layout.addWidget(title_label)
+        
+        # 创建分割器
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        layout.addWidget(splitter)
+        
+        # 左侧：检测信息
+        left_panel = QWidget()
+        left_panel.setMaximumWidth(300)
+        left_layout = QVBoxLayout(left_panel)
+        
+        # 基本信息
+        info_group = QGroupBox("基本信息")
+        info_layout = QVBoxLayout(info_group)
+        
+        self.country_label = QLabel()
+        self.confidence_label = QLabel()
+        self.method_label = QLabel()
+        self.pattern_label = QLabel()
+        
+        info_layout.addWidget(self.country_label)
+        info_layout.addWidget(self.confidence_label)
+        info_layout.addWidget(self.method_label)
+        info_layout.addWidget(self.pattern_label)
+        
+        left_layout.addWidget(info_group)
+        
+        # 位置信息
+        position_group = QGroupBox("位置信息")
+        position_layout = QVBoxLayout(position_group)
+        
+        self.position_label = QLabel()
+        self.size_label = QLabel()
+        self.center_label = QLabel()
+        
+        position_layout.addWidget(self.position_label)
+        position_layout.addWidget(self.size_label)
+        position_layout.addWidget(self.center_label)
+        
+        left_layout.addWidget(position_group)
+        
+        # 国家详细信息
+        country_info_group = QGroupBox("国家信息")
+        country_info_layout = QVBoxLayout(country_info_group)
+        
+        self.country_info_text = QTextEdit()
+        self.country_info_text.setMaximumHeight(150)
+        self.country_info_text.setReadOnly(True)
+        
+        country_info_layout.addWidget(self.country_info_text)
+        left_layout.addWidget(country_info_group)
+        
+        splitter.addWidget(left_panel)
+        
+        # 右侧：图片显示
+        right_panel = QWidget()
+        right_layout = QVBoxLayout(right_panel)
+        
+        # 原图显示
+        original_group = QGroupBox("原始图像")
+        original_layout = QVBoxLayout(original_group)
+        
+        self.original_image_label = QLabel("加载中...")
+        self.original_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.original_image_label.setStyleSheet("""
+            QLabel {
+                border: 2px solid #cccccc;
+                border-radius: 8px;
+                background-color: white;
+                min-height: 200px;
+                font-size: 16px;
+                color: #666666;
+            }
+        """)
+        
+        original_scroll = QScrollArea()
+        original_scroll.setWidget(self.original_image_label)
+        original_scroll.setWidgetResizable(True)
+        original_scroll.setMinimumHeight(200)
+        
+        original_layout.addWidget(original_scroll)
+        right_layout.addWidget(original_group)
+        
+        # 截取区域显示
+        cropped_group = QGroupBox("检测区域")
+        cropped_layout = QVBoxLayout(cropped_group)
+        
+        self.cropped_image_label = QLabel("截取中...")
+        self.cropped_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.cropped_image_label.setStyleSheet("""
+            QLabel {
+                border: 2px solid #4CAF50;
+                border-radius: 8px;
+                background-color: white;
+                min-height: 200px;
+                font-size: 16px;
+                color: #666666;
+            }
+        """)
+        
+        cropped_scroll = QScrollArea()
+        cropped_scroll.setWidget(self.cropped_image_label)
+        cropped_scroll.setWidgetResizable(True)
+        cropped_scroll.setMinimumHeight(200)
+        
+        cropped_layout.addWidget(cropped_scroll)
+        right_layout.addWidget(cropped_group)
+        
+        splitter.addWidget(right_panel)
+        
+        # 设置分割器比例
+        splitter.setSizes([300, 500])
+        
+        # 按钮
+        button_layout = QHBoxLayout()
+        
+        self.save_crop_button = QPushButton("保存截取区域")
+        self.save_crop_button.clicked.connect(self.save_cropped_image)
+        
+        self.close_button = QPushButton("关闭")
+        self.close_button.clicked.connect(self.accept)
+        
+        button_layout.addWidget(self.save_crop_button)
+        button_layout.addStretch()
+        button_layout.addWidget(self.close_button)
+        
+        layout.addLayout(button_layout)
+    
+    def load_detection_data(self):
+        """加载检测数据"""
+        bbox = self.detection['bbox']
+        country = self.detection.get('country', '未知')
+        confidence = self.detection['confidence']
+        method = self.detection.get('method', '未知')
+        pattern = self.detection.get('pattern', '未知')
+        
+        # 基本信息
+        self.country_label.setText(f"🌍 国家: {country}")
+        self.confidence_label.setText(f"📊 置信度: {confidence:.3f}")
+        self.method_label.setText(f"🔧 检测方法: {method}")
+        self.pattern_label.setText(f"🎨 图案类型: {pattern}")
+        
+        # 位置信息
+        self.position_label.setText(f"📍 位置: ({bbox['x1']:.0f}, {bbox['y1']:.0f}) - ({bbox['x2']:.0f}, {bbox['y2']:.0f})")
+        self.size_label.setText(f"📏 大小: {bbox['width']:.0f} × {bbox['height']:.0f}")
+        self.center_label.setText(f"🎯 中心: ({bbox['center_x']:.0f}, {bbox['center_y']:.0f})")
+        
+        # 国家详细信息
+        if hasattr(self.parent_window, 'country_info') and country in self.parent_window.country_info:
+            info = self.parent_window.country_info[country]
+            country_text = f"""国家: {country}
+英文名: {info['name_en']}
+大洲: {info['continent']}
+首都: {info['capital']}
+人口: {info['population']}
+面积: {info['area']}"""
+            self.country_info_text.setText(country_text)
+        else:
+            self.country_info_text.setText(f"暂无 {country} 的详细信息")
+        
+        # 加载图片
+        self.load_images()
+    
+    def load_images(self):
+        """加载图片"""
+        if not os.path.exists(self.image_path):
+            self.original_image_label.setText("❌ 图片文件不存在")
+            self.cropped_image_label.setText("❌ 无法截取")
+            return
+        
+        try:
+            # 加载原图
+            image = cv2.imread(self.image_path)
+            if image is None:
+                self.original_image_label.setText("❌ 无法读取图片")
+                return
+            
+            # 显示原图
+            self.display_original_image(image)
+            
+            # 截取检测区域
+            self.crop_and_display_region(image)
+            
+        except Exception as e:
+            self.original_image_label.setText(f"❌ 加载失败: {e}")
+            self.cropped_image_label.setText(f"❌ 截取失败: {e}")
+    
+    def display_original_image(self, image):
+        """显示原始图像"""
+        # 在图像上绘制检测框
+        result_image = image.copy()
+        bbox = self.detection['bbox']
+        
+        # 绘制边界框
+        x1, y1 = int(bbox['x1']), int(bbox['y1'])
+        x2, y2 = int(bbox['x2']), int(bbox['y2'])
+        
+        # 根据置信度选择颜色
+        confidence = self.detection['confidence']
+        if confidence > 0.7:
+            color = (0, 255, 0)  # 绿色
+        elif confidence > 0.5:
+            color = (0, 255, 255)  # 黄色
+        else:
+            color = (0, 0, 255)  # 红色
+        
+        cv2.rectangle(result_image, (x1, y1), (x2, y2), color, 3)
+        
+        # 绘制标签
+        country = self.detection.get('country', '未知')
+        label = f"{country} ({confidence:.2f})"
+        label_size = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)[0]
+        
+        # 标签背景
+        cv2.rectangle(result_image, (x1, y1 - label_size[1] - 10), 
+                     (x1 + label_size[0], y1), color, -1)
+        
+        # 标签文字
+        cv2.putText(result_image, label, (x1, y1 - 5), 
+                   cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+        
+        # 转换为QPixmap显示
+        height, width, channel = result_image.shape
+        bytes_per_line = 3 * width
+        q_image = QImage(result_image.data, width, height, bytes_per_line, QImage.Format.Format_RGB888).rgbSwapped()
+        
+        # 缩放图像以适应标签
+        pixmap = QPixmap.fromImage(q_image)
+        scaled_pixmap = pixmap.scaled(400, 300, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        
+        self.original_image_label.setPixmap(scaled_pixmap)
+    
+    def crop_and_display_region(self, image):
+        """截取并显示检测区域"""
+        bbox = self.detection['bbox']
+        
+        # 确保坐标在图像范围内
+        x1 = max(0, int(bbox['x1']))
+        y1 = max(0, int(bbox['y1']))
+        x2 = min(image.shape[1], int(bbox['x2']))
+        y2 = min(image.shape[0], int(bbox['y2']))
+        
+        # 截取区域
+        cropped = image[y1:y2, x1:x2]
+        
+        if cropped.size == 0:
+            self.cropped_image_label.setText("❌ 截取区域为空")
+            return
+        
+        # 转换为QPixmap显示
+        height, width, channel = cropped.shape
+        bytes_per_line = 3 * width
+        q_image = QImage(cropped.data, width, height, bytes_per_line, QImage.Format.Format_RGB888).rgbSwapped()
+        
+        # 缩放图像以适应标签
+        pixmap = QPixmap.fromImage(q_image)
+        scaled_pixmap = pixmap.scaled(300, 200, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        
+        self.cropped_image_label.setPixmap(scaled_pixmap)
+        
+        # 保存截取区域到实例变量
+        self.cropped_image = cropped
+    
+    def save_cropped_image(self):
+        """保存截取的区域"""
+        if not hasattr(self, 'cropped_image'):
+            QMessageBox.warning(self, "警告", "没有可保存的截取区域")
+            return
+        
+        # 选择保存路径
+        country = self.detection.get('country', '未知')
+        confidence = self.detection['confidence']
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        
+        default_filename = f"cropped_{country}_{confidence:.2f}_{timestamp}.jpg"
+        
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, 
+            "保存截取区域", 
+            default_filename,
+            "图片文件 (*.jpg *.png *.bmp)"
+        )
+        
+        if file_path:
+            try:
+                cv2.imwrite(file_path, self.cropped_image)
+                QMessageBox.information(self, "成功", f"截取区域已保存到:\n{file_path}")
+            except Exception as e:
+                QMessageBox.critical(self, "错误", f"保存失败: {e}")
 
 class DatasetWorker(QThread):
     """数据集操作工作线程"""
@@ -540,6 +855,9 @@ class FlagRecognitionGUI(QMainWindow):
         # 设置表格属性
         header = self.results_table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        
+        # 连接双击事件
+        self.results_table.itemDoubleClicked.connect(self.on_detection_item_double_clicked)
         
         results_layout.addWidget(self.results_table)
         
@@ -1022,6 +1340,18 @@ class FlagRecognitionGUI(QMainWindow):
             stats_text += f"  • {country}: {count}个 (平均置信度: {avg_conf:.2f})\n"
         
         self.stats_text.setText(stats_text)
+    
+    def on_detection_item_double_clicked(self, item):
+        """处理检测结果表格双击事件"""
+        row = item.row()
+        if row < len(self.detections):
+            detection = self.detections[row]
+            self.show_detection_details(detection, row + 1)
+    
+    def show_detection_details(self, detection, index):
+        """显示检测详细信息弹窗"""
+        dialog = DetectionDetailsDialog(detection, index, self.current_image_path, self)
+        dialog.exec()
     
     def show_country_info(self, country):
         """显示国家信息"""
