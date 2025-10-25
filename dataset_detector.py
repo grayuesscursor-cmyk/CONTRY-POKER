@@ -47,7 +47,7 @@ class FlagDetectionSystem:
             }
         return patterns
     
-    def detect_flags_in_image(self, image_path, confidence_threshold=0.5):
+    def detect_flags_in_image(self, image_path, confidence_threshold=0.7):
         """在图片中检测国旗"""
         if not os.path.exists(image_path):
             print(f"❌ 图片文件不存在: {image_path}")
@@ -121,8 +121,9 @@ class FlagDetectionSystem:
             color_hsv = self.rgb_to_hsv(color_rgb)
             
             # 创建颜色掩码
-            lower = np.array([color_hsv[0] - 10, 50, 50])
-            upper = np.array([color_hsv[0] + 10, 255, 255])
+            h_value = max(0, color_hsv[0] - 10)
+            lower = np.array([h_value, 50, 50])
+            upper = np.array([min(179, color_hsv[0] + 10), 255, 255])
             mask = cv2.inRange(hsv, lower, upper)
             
             # 查找轮廓
@@ -136,7 +137,7 @@ class FlagDetectionSystem:
                     # 检查长宽比（国旗通常是矩形的）
                     aspect_ratio = w / h
                     if 0.5 < aspect_ratio < 2.0:
-                        confidence = min(0.9, 0.5 + area / 10000)
+                        confidence = min(0.5, 0.2 + area / 30000)  # 更保守的置信度
                         
                         detection = {
                             'bbox': {
@@ -390,7 +391,9 @@ class FlagDetectionSystem:
             
             # 模板匹配
             result = cv2.matchTemplate(image, template, cv2.TM_CCOEFF_NORMED)
-            locations = np.where(result >= confidence_threshold)
+            # 提高模板匹配的阈值
+            template_threshold = max(confidence_threshold, 0.8)
+            locations = np.where(result >= template_threshold)
             
             # 获取国家名称
             filename = os.path.basename(sample_file)
@@ -454,35 +457,43 @@ class FlagDetectionSystem:
                 x, y, w, h = cv2.boundingRect(contour)
                 aspect_ratio = w / h
                 
-                # 检查是否像国旗（矩形）
-                if 0.4 < aspect_ratio < 2.5:
-                    # 分析轮廓内的颜色
-                    roi = image[y:y+h, x:x+w]
-                    if roi.size > 0:
-                        dominant_colors = self.get_dominant_colors(roi)
-                        
-                        # 根据颜色推测国家
-                        country = self.predict_country_by_colors(dominant_colors)
-                        if country:
-                            confidence = min(0.8, 0.4 + area / 20000)
+                # 更严格的国旗形状检查
+                if 0.5 < aspect_ratio < 2.0 and area > 5000:  # 增加最小面积要求
+                    # 检查轮廓的矩形度（国旗应该是比较规整的矩形）
+                    contour_area = cv2.contourArea(contour)
+                    rect_area = w * h
+                    rectangularity = contour_area / rect_area if rect_area > 0 else 0
+                    
+                    # 矩形度应该比较高（国旗形状规整）
+                    if rectangularity > 0.7:
+                        # 分析轮廓内的颜色
+                        roi = image[y:y+h, x:x+w]
+                        if roi.size > 0:
+                            dominant_colors = self.get_dominant_colors(roi)
                             
-                            detection = {
-                                'bbox': {
-                                    'x1': float(x),
-                                    'y1': float(y),
-                                    'x2': float(x + w),
-                                    'y2': float(y + h),
-                                    'width': float(w),
-                                    'height': float(h),
-                                    'center_x': float(x + w / 2),
-                                    'center_y': float(y + h / 2)
-                                },
-                                'confidence': confidence,
-                                'country': country,
-                                'method': 'contour_analysis',
-                                'pattern': 'contour'
-                            }
-                            detections.append(detection)
+                            # 根据颜色推测国家
+                            country = self.predict_country_by_colors(dominant_colors)
+                            if country:
+                                # 更保守的置信度计算
+                                confidence = min(0.6, 0.2 + rectangularity * 0.3 + area / 50000)
+                                
+                                detection = {
+                                    'bbox': {
+                                        'x1': float(x),
+                                        'y1': float(y),
+                                        'x2': float(x + w),
+                                        'y2': float(y + h),
+                                        'width': float(w),
+                                        'height': float(h),
+                                        'center_x': float(x + w / 2),
+                                        'center_y': float(y + h / 2)
+                                    },
+                                    'confidence': confidence,
+                                    'country': country,
+                                    'method': 'contour_analysis',
+                                    'pattern': 'contour'
+                                }
+                                detections.append(detection)
         
         print(f"✅ 轮廓分析完成，发现 {len(detections)} 个候选")
         return detections
@@ -604,22 +615,37 @@ class FlagDetectionSystem:
     
     def predict_country_by_colors(self, colors):
         """根据颜色预测国家"""
-        # 简化的颜色匹配逻辑
+        # 改进的颜色匹配逻辑
+        best_match = None
+        best_score = 0
+        
         for country, pattern_info in self.country_patterns.items():
             country_colors = pattern_info["colors"]
-            matches = 0
+            total_score = 0
+            matched_colors = 0
             
             for country_color in country_colors:
                 country_rgb = self.hex_to_rgb(country_color)
+                min_distance = float('inf')
+                
                 for color in colors:
-                    if np.linalg.norm(color - country_rgb) < 50:
-                        matches += 1
-                        break
+                    distance = np.linalg.norm(color - country_rgb)
+                    min_distance = min(min_distance, distance)
+                
+                # 更严格的颜色匹配阈值
+                if min_distance < 30:  # 从50降低到30
+                    matched_colors += 1
+                    # 距离越小，分数越高
+                    score = max(0, 1 - min_distance / 30)
+                    total_score += score
             
-            if matches >= len(country_colors) // 2:
-                return country
+            # 需要匹配至少70%的颜色，且总分超过阈值
+            if matched_colors >= len(country_colors) * 0.7 and total_score > best_score:
+                best_match = country
+                best_score = total_score
         
-        return None
+        # 只有分数足够高才返回匹配结果
+        return best_match if best_score > 1.5 else None
     
     def generate_visualization(self, image_path, detections):
         """生成检测结果可视化图片"""
