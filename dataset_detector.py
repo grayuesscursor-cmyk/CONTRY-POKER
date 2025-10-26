@@ -286,55 +286,8 @@ class FlagDetectionSystem:
         """检测十字图案国旗（北欧国家）"""
         detections = []
         
-        # 检测十字的线条
-        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-        edges = cv2.Canny(gray, 50, 150)
-        
-        # 使用霍夫线检测，提高阈值减少误检
-        lines = cv2.HoughLines(edges, 1, np.pi/180, threshold=300)
-        
-        if lines is not None:
-            # 分析线条交叉点
-            horizontal_lines = []
-            vertical_lines = []
-            
-            for line in lines:
-                rho, theta = line[0]
-                if abs(theta) < np.pi/4 or abs(theta - np.pi) < np.pi/4:
-                    horizontal_lines.append(line[0])
-                elif abs(theta - np.pi/2) < np.pi/4:
-                    vertical_lines.append(line[0])
-            
-            # 需要足够的线条数量，减少误检
-            if len(horizontal_lines) >= 3 and len(vertical_lines) >= 3:
-                # 估算十字位置
-                height, width = image.shape[:2]
-                center_x, center_y = width // 2, height // 2
-                
-                # 更保守的置信度计算
-                confidence = min(0.6, 0.2 + len(horizontal_lines) * len(vertical_lines) / 20)
-                
-                bbox = {
-                    'x1': float(center_x - 30),
-                    'y1': float(center_y - 20),
-                    'x2': float(center_x + 30),
-                    'y2': float(center_y + 20),
-                    'width': 60.0,
-                    'height': 40.0,
-                    'center_x': float(center_x),
-                    'center_y': float(center_y)
-                }
-                
-                # 应用尺寸约束
-                if self.is_valid_flag_size(bbox):
-                    detection = {
-                        'bbox': bbox,
-                        'confidence': confidence,
-                        'country': country,
-                        'method': 'cross_detection',
-                        'pattern': 'cross'
-                    }
-                    detections.append(detection)
+        # 暂时禁用十字检测，因为容易误检
+        return []
         
         return detections
     
