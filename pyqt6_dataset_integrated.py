@@ -515,6 +515,9 @@ class FlagRecognitionGUI(QMainWindow):
         self.result_image_path = None
         self.dataset_detector = None
         
+        # 默认图像路径
+        self.default_image_path = "/Users/black.huang/文档/POKER/TOOL/CONTRY-POKER/ALLIMG"
+        
         # 保存GUI实例引用到全局变量，供工作线程使用
         import sys
         sys._gui_instance = self
@@ -544,8 +547,9 @@ class FlagRecognitionGUI(QMainWindow):
         }
         
         self.init_ui()
-        # 延迟加载数据集信息，确保界面完全初始化
+        # 延迟加载数据集信息和默认图片
         QTimer.singleShot(100, self.load_dataset_info)
+        QTimer.singleShot(200, self.load_default_image)
     
     def init_ui(self):
         """初始化用户界面"""
@@ -848,6 +852,7 @@ class FlagRecognitionGUI(QMainWindow):
                 background-color: white;
                 font-size: 16px;
                 color: #666666;
+                min-height: 400px;
             }
         """)
         
@@ -855,6 +860,9 @@ class FlagRecognitionGUI(QMainWindow):
         scroll_area = QScrollArea()
         scroll_area.setWidget(self.image_label)
         scroll_area.setWidgetResizable(True)
+        scroll_area.setMinimumSize(600, 500)  # 设置最小尺寸
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         image_layout.addWidget(scroll_area)
         
         self.tab_widget.addTab(self.image_tab, "🖼️ 图片显示")
@@ -1222,16 +1230,42 @@ class FlagRecognitionGUI(QMainWindow):
     def display_image(self, image_path):
         """显示图片"""
         try:
+            if not os.path.exists(image_path):
+                self.image_label.setText("❌ 图片文件不存在")
+                return
+            
             # 打开图片
             pixmap = QPixmap(image_path)
+            if pixmap.isNull():
+                self.image_label.setText("❌ 无法加载图片")
+                return
             
-            # 缩放图片以适应显示区域
-            scaled_pixmap = pixmap.scaled(600, 400, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            # 获取滚动区域的大小
+            scroll_area = self.image_label.parent()
+            if hasattr(scroll_area, 'size'):
+                available_size = scroll_area.size()
+                max_width = max(600, available_size.width() - 50)
+                max_height = max(400, available_size.height() - 50)
+            else:
+                max_width = 800
+                max_height = 600
+            
+            # 缩放图片以适应显示区域，但保持原始比例
+            scaled_pixmap = pixmap.scaled(
+                max_width, max_height, 
+                Qt.AspectRatioMode.KeepAspectRatio, 
+                Qt.TransformationMode.SmoothTransformation
+            )
             
             # 更新显示
             self.image_label.setPixmap(scaled_pixmap)
+            self.image_label.setScaledContents(False)  # 保持比例
+            
+            # 更新状态栏
+            self.status_bar.showMessage(f"已加载图片: {os.path.basename(image_path)}")
             
         except Exception as e:
+            self.image_label.setText(f"❌ 显示图片失败: {e}")
             QMessageBox.critical(self, "错误", f"显示图片失败: {e}")
     
     def start_detection(self):
@@ -1358,6 +1392,39 @@ class FlagRecognitionGUI(QMainWindow):
             stats_text += f"  • {country}: {count}个 (平均置信度: {avg_conf:.2f})\n"
         
         self.stats_text.setText(stats_text)
+    
+    def load_default_image(self):
+        """加载默认路径下的第一张图片"""
+        try:
+            if not os.path.exists(self.default_image_path):
+                print(f"⚠️ 默认图片路径不存在: {self.default_image_path}")
+                return
+            
+            # 查找bmp文件
+            bmp_files = []
+            for file in os.listdir(self.default_image_path):
+                if file.lower().endswith('.bmp'):
+                    bmp_files.append(os.path.join(self.default_image_path, file))
+            
+            if not bmp_files:
+                print(f"⚠️ 默认路径下没有找到bmp文件: {self.default_image_path}")
+                return
+            
+            # 按文件名排序，选择第一张
+            bmp_files.sort()
+            first_image = bmp_files[0]
+            
+            print(f"🖼️ 自动加载默认图片: {os.path.basename(first_image)}")
+            
+            # 加载图片
+            self.current_image_path = first_image
+            self.display_image(first_image)
+            
+            # 更新状态栏
+            self.status_bar.showMessage(f"已自动加载: {os.path.basename(first_image)}")
+            
+        except Exception as e:
+            print(f"❌ 加载默认图片失败: {e}")
     
     def on_detection_item_double_clicked(self, item):
         """处理检测结果表格双击事件"""
