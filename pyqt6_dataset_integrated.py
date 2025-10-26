@@ -1475,6 +1475,7 @@ class FlagRecognitionGUI(QMainWindow):
         try:
             if not os.path.exists(self.default_image_path):
                 print(f"⚠️ 默认图片路径不存在: {self.default_image_path}")
+                self.show_startup_message("⚠️ 默认图片路径不存在", "错误")
                 return
             
             # 查找bmp文件
@@ -1485,23 +1486,44 @@ class FlagRecognitionGUI(QMainWindow):
             
             if not bmp_files:
                 print(f"⚠️ 默认路径下没有找到bmp文件: {self.default_image_path}")
+                self.show_startup_message("⚠️ 默认路径下没有找到bmp文件", "警告")
                 return
             
             # 按文件名排序，选择第一张
             bmp_files.sort()
             first_image = bmp_files[0]
+            image_name = os.path.basename(first_image)
             
-            print(f"🖼️ 自动加载默认图片: {os.path.basename(first_image)}")
+            print(f"🖼️ 自动加载默认图片: {image_name}")
+            
+            # 显示启动提示框
+            self.show_startup_message(f"🖼️ 自动加载默认图片: {image_name}", "程序启动")
             
             # 加载图片
             self.current_image_path = first_image
             self.display_image(first_image)
             
             # 更新状态栏
-            self.status_bar.showMessage(f"已自动加载: {os.path.basename(first_image)}")
+            self.status_bar.showMessage(f"已自动加载: {image_name}")
             
         except Exception as e:
             print(f"❌ 加载默认图片失败: {e}")
+            self.show_startup_message(f"❌ 加载默认图片失败: {e}", "错误")
+    
+    def show_startup_message(self, message, title="信息"):
+        """显示启动提示框"""
+        msg_box = QMessageBox(self)
+        msg_box.setWindowTitle(title)
+        msg_box.setText(message)
+        msg_box.setIcon(QMessageBox.Icon.Information)
+        msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        
+        # 设置字体
+        font = QFont(PROGRAM_RULES['font_family'], PROGRAM_RULES['font_size'])
+        msg_box.setFont(font)
+        
+        # 显示提示框
+        msg_box.exec()
     
     def on_detection_item_double_clicked(self, item):
         """处理检测结果表格双击事件"""
