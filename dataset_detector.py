@@ -62,16 +62,16 @@ class FlagDetectionSystem:
         width = bbox['width']
         height = bbox['height']
         
-        # 允许一定的误差范围（±20%）
-        width_tolerance = self.flag_width * 0.2
-        height_tolerance = self.flag_height * 0.2
+        # 允许更大的误差范围（±50%）
+        width_tolerance = self.flag_width * 0.5
+        height_tolerance = self.flag_height * 0.5
         
         width_valid = abs(width - self.flag_width) <= width_tolerance
         height_valid = abs(height - self.flag_height) <= height_tolerance
         
         return width_valid and height_valid
     
-    def detect_flags_in_image(self, image_path, confidence_threshold=0.3):
+    def detect_flags_in_image(self, image_path, confidence_threshold=0.1):
         """在图片中检测国旗"""
         if not os.path.exists(image_path):
             print(f"❌ 图片文件不存在: {image_path}")
@@ -96,6 +96,12 @@ class FlagDetectionSystem:
         # 方法2: 基于模板匹配的检测
         template_detections = self.detect_by_template_matching(image, confidence_threshold)
         detections.extend(template_detections)
+        
+        # 调试信息：显示检测到的候选
+        if template_detections:
+            print(f"🔍 模板匹配候选详情:")
+            for i, det in enumerate(template_detections):
+                print(f"  {i+1}. {det['country']} - 置信度: {det['confidence']:.3f} - 位置: {det['bbox']['x1']:.0f},{det['bbox']['y1']:.0f}")
         
         # 方法3: 基于轮廓分析的检测
         contour_detections = self.detect_by_contour_analysis(image, confidence_threshold)
@@ -425,7 +431,7 @@ class FlagDetectionSystem:
             # 模板匹配
             result = cv2.matchTemplate(image, template, cv2.TM_CCOEFF_NORMED)
             # 提高模板匹配的阈值
-            template_threshold = max(confidence_threshold, 0.4)
+            template_threshold = max(confidence_threshold, 0.2)
             locations = np.where(result >= template_threshold)
             
             # 获取国家名称
