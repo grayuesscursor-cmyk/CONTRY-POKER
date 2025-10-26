@@ -1023,7 +1023,7 @@ class FlagRecognitionGUI(QMainWindow):
                 border: 2px solid #cccccc;
                 border-radius: 8px;
                 background-color: white;
-                min-height: 300px;
+                min-height: 400px;
                 font-size: 16px;
                 color: #666666;
             }
@@ -1033,15 +1033,18 @@ class FlagRecognitionGUI(QMainWindow):
         image_scroll = QScrollArea()
         image_scroll.setWidget(self.sample_image_label)
         image_scroll.setWidgetResizable(True)
-        image_scroll.setMinimumHeight(300)
+        image_scroll.setMinimumHeight(400)
+        image_scroll.setMaximumHeight(600)
+        image_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        image_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         
         image_group_layout.addWidget(image_scroll)
         right_layout.addWidget(image_group)
         
         dataset_splitter.addWidget(right_panel)
         
-        # 设置分割器比例
-        dataset_splitter.setSizes([200, 600])
+        # 设置分割器比例，给右侧更多空间
+        dataset_splitter.setSizes([200, 800])
         
         self.tab_widget.addTab(self.dataset_tab, "📂 数据集浏览")
         
@@ -1137,11 +1140,11 @@ class FlagRecognitionGUI(QMainWindow):
             label_size = self.sample_image_label.size()
             if label_size.width() <= 0 or label_size.height() <= 0:
                 # 如果标签还没有正确初始化，使用默认大小
-                label_size = QSize(400, 300)
+                label_size = QSize(500, 400)
             
-            # 计算合适的缩放比例
-            max_width = min(400, label_size.width() - 20)
-            max_height = min(300, label_size.height() - 20)
+            # 计算合适的缩放比例，增加显示区域
+            max_width = min(500, label_size.width() - 20)
+            max_height = min(500, label_size.height() - 20)
             
             scaled_pixmap = pixmap.scaled(
                 max_width, max_height, 
