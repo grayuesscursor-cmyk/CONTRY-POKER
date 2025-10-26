@@ -27,7 +27,7 @@ try:
         QSlider, QSpinBox, QGroupBox, QSplitter, QScrollArea,
         QTableWidget, QTableWidgetItem, QHeaderView, QFrame,
         QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem,
-        QDialog
+        QDialog, QSizePolicy
     )
     from PyQt6.QtCore import Qt, QThread, pyqtSignal, QTimer, QSize
     from PyQt6.QtGui import QPixmap, QFont, QIcon, QPalette, QColor, QKeySequence, QShortcut, QImage
