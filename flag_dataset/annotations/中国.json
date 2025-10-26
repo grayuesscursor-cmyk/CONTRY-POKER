@@ -10,7 +10,7 @@
       200,
       120
     ],
-    "pattern": "horizontal_stripes",
+    "pattern": "stars_on_red",
     "colors": [
       "#FF0000",
       "#FFFF00"
@@ -28,7 +28,7 @@
       300,
       180
     ],
-    "pattern": "horizontal_stripes",
+    "pattern": "stars_on_red",
     "colors": [
       "#FF0000",
       "#FFFF00"
@@ -46,7 +46,7 @@
       150,
       90
     ],
-    "pattern": "horizontal_stripes",
+    "pattern": "stars_on_red",
     "colors": [
       "#FF0000",
       "#FFFF00"
@@ -64,7 +64,7 @@
       400,
       240
     ],
-    "pattern": "horizontal_stripes",
+    "pattern": "stars_on_red",
     "colors": [
       "#FF0000",
       "#FFFF00"
@@ -82,7 +82,7 @@
       100,
       60
     ],
-    "pattern": "horizontal_stripes",
+    "pattern": "stars_on_red",
     "colors": [
       "#FF0000",
       "#FFFF00"

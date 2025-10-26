@@ -7,7 +7,7 @@
     {
       "name": "中国",
       "samples": 5,
-      "pattern": "horizontal_stripes",
+      "pattern": "stars_on_red",
       "colors": [
         "#FF0000",
         "#FFFF00"
@@ -198,5 +198,5 @@
       ]
     }
   ],
-  "created_at": "2025-10-25 19:48:20"
+  "created_at": "2025-10-26 08:32:24"
 }
