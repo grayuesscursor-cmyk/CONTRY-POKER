@@ -29,7 +29,7 @@ class FlagDatasetGenerator:
         self.flag_patterns = {
             "中国": {
                 "colors": ["#FF0000", "#FFFF00"],
-                "pattern": "horizontal_stripes",
+                "pattern": "stars_on_red",
                 "symbol": "★",
                 "description": "红色背景，左上角黄色五角星"
             },
@@ -194,6 +194,29 @@ class FlagDatasetGenerator:
             # 垂直十字
             draw.rectangle([width//2 - cross_width//2, 0, 
                            width//2 + cross_width//2, height], fill=colors[1])
+        
+        elif pattern["pattern"] == "stars_on_red":
+            # 中国国旗：红色背景配黄色五角星
+            # 红色背景
+            draw.rectangle([0, 0, width, height], fill=colors[0])
+            
+            # 大五角星（左上角）
+            big_star_x = width // 4
+            big_star_y = height // 4
+            big_star_size = min(width, height) // 8
+            self.draw_star(draw, big_star_x, big_star_y, big_star_size, colors[1])
+            
+            # 四个小五角星（围绕大五角星）
+            small_star_size = big_star_size // 3
+            small_stars = [
+                (big_star_x + big_star_size * 2, big_star_y - big_star_size),
+                (big_star_x + big_star_size * 2.5, big_star_y + big_star_size * 0.5),
+                (big_star_x + big_star_size * 2, big_star_y + big_star_size * 1.5),
+                (big_star_x + big_star_size * 1.2, big_star_y + big_star_size * 0.8)
+            ]
+            
+            for star_x, star_y in small_stars:
+                self.draw_star(draw, star_x, star_y, small_star_size, colors[1])
         
         elif pattern["pattern"] == "stars_and_stripes":
             # 美国国旗简化版
