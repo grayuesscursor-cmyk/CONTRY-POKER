@@ -1497,7 +1497,8 @@ class FlagRecognitionGUI(QMainWindow):
             print(f"🖼️ 自动加载默认图片: {image_name}")
             
             # 显示启动提示框
-            self.show_startup_message(f"🖼️ 自动加载默认图片: {image_name}", "程序启动")
+            image_info = self.get_image_info(first_image)
+            self.show_startup_message(f"🖼️ 自动加载默认图片: {image_name}\n\n{image_info}", "程序启动")
             
             # 加载图片
             self.current_image_path = first_image
@@ -1509,6 +1510,38 @@ class FlagRecognitionGUI(QMainWindow):
         except Exception as e:
             print(f"❌ 加载默认图片失败: {e}")
             self.show_startup_message(f"❌ 加载默认图片失败: {e}", "错误")
+    
+    def get_image_info(self, image_path):
+        """获取图片的基本信息"""
+        try:
+            # 获取文件大小
+            file_size = os.path.getsize(image_path)
+            file_size_mb = file_size / (1024 * 1024)
+            
+            # 使用PIL获取图片尺寸
+            from PIL import Image
+            with Image.open(image_path) as img:
+                width, height = img.size
+                mode = img.mode
+                format_name = img.format
+            
+            # 格式化文件大小
+            if file_size_mb < 1:
+                size_str = f"{file_size / 1024:.1f} KB"
+            else:
+                size_str = f"{file_size_mb:.1f} MB"
+            
+            # 构建信息字符串
+            info = f"📏 图片尺寸: {width} × {height} 像素\n"
+            info += f"📁 文件大小: {size_str}\n"
+            info += f"🎨 颜色模式: {mode}\n"
+            info += f"📄 文件格式: {format_name}\n"
+            info += f"📂 文件路径: {os.path.dirname(image_path)}"
+            
+            return info
+            
+        except Exception as e:
+            return f"❌ 获取图片信息失败: {e}"
     
     def show_startup_message(self, message, title="信息"):
         """显示启动提示框"""
