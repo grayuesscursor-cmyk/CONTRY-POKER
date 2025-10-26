@@ -78,7 +78,7 @@ class DetectionDetailsDialog(QDialog):
         
         self.setWindowTitle(f"检测详情 - #{index}")
         self.setModal(True)
-        self.resize(800, 600)
+        self.resize(1200, 700)
         
         self.init_ui()
         self.load_detection_data()
@@ -148,6 +148,10 @@ class DetectionDetailsDialog(QDialog):
         right_panel = QWidget()
         right_layout = QVBoxLayout(right_panel)
         
+        # 创建水平分割器用于三个图像
+        image_splitter = QSplitter(Qt.Orientation.Horizontal)
+        right_layout.addWidget(image_splitter)
+        
         # 原图显示
         original_group = QGroupBox("原始图像")
         original_layout = QVBoxLayout(original_group)
@@ -171,7 +175,7 @@ class DetectionDetailsDialog(QDialog):
         original_scroll.setMinimumHeight(200)
         
         original_layout.addWidget(original_scroll)
-        right_layout.addWidget(original_group)
+        image_splitter.addWidget(original_group)
         
         # 截取区域显示
         cropped_group = QGroupBox("检测区域")
@@ -196,7 +200,35 @@ class DetectionDetailsDialog(QDialog):
         cropped_scroll.setMinimumHeight(200)
         
         cropped_layout.addWidget(cropped_scroll)
-        right_layout.addWidget(cropped_group)
+        image_splitter.addWidget(cropped_group)
+        
+        # 数据集国旗图像显示
+        dataset_group = QGroupBox("数据集国旗")
+        dataset_layout = QVBoxLayout(dataset_group)
+        
+        self.dataset_flag_label = QLabel("匹配中...")
+        self.dataset_flag_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.dataset_flag_label.setStyleSheet("""
+            QLabel {
+                border: 2px solid #2196F3;
+                border-radius: 8px;
+                background-color: white;
+                min-height: 200px;
+                font-size: 16px;
+                color: #666666;
+            }
+        """)
+        
+        dataset_scroll = QScrollArea()
+        dataset_scroll.setWidget(self.dataset_flag_label)
+        dataset_scroll.setWidgetResizable(True)
+        dataset_scroll.setMinimumHeight(200)
+        
+        dataset_layout.addWidget(dataset_scroll)
+        image_splitter.addWidget(dataset_group)
+        
+        # 设置分割器比例
+        image_splitter.setSizes([300, 300, 300])
         
         splitter.addWidget(right_panel)
         
@@ -252,6 +284,9 @@ class DetectionDetailsDialog(QDialog):
         
         # 加载图片
         self.load_images()
+        
+        # 加载数据集国旗图像
+        self.load_dataset_flag_image()
     
     def load_images(self):
         """加载图片"""
@@ -370,6 +405,55 @@ class DetectionDetailsDialog(QDialog):
         
         # 保存截取区域到实例变量
         self.cropped_image = cropped
+    
+    def load_dataset_flag_image(self):
+        """加载数据集中的国旗图像"""
+        try:
+            country = self.detection.get('country', '未知')
+            if country == '未知':
+                self.dataset_flag_label.setText("❌ 未知国家")
+                return
+            
+            # 查找数据集中的国旗图像
+            dataset_samples_dir = "flag_dataset/samples"
+            if not os.path.exists(dataset_samples_dir):
+                self.dataset_flag_label.setText("❌ 数据集不存在")
+                return
+            
+            # 查找该国家的样本图像
+            country_files = []
+            for file in os.listdir(dataset_samples_dir):
+                if file.lower().startswith(country.lower()) and file.lower().endswith('.jpg'):
+                    country_files.append(os.path.join(dataset_samples_dir, file))
+            
+            if not country_files:
+                self.dataset_flag_label.setText(f"❌ 未找到 {country} 的样本")
+                return
+            
+            # 选择第一个样本
+            sample_image_path = country_files[0]
+            
+            # 加载并显示图像
+            pixmap = QPixmap(sample_image_path)
+            if pixmap.isNull():
+                self.dataset_flag_label.setText(f"❌ 无法加载 {country} 样本")
+                return
+            
+            # 缩放图像以适应标签
+            scaled_pixmap = pixmap.scaled(
+                200, 150, 
+                Qt.AspectRatioMode.KeepAspectRatio, 
+                Qt.TransformationMode.SmoothTransformation
+            )
+            
+            self.dataset_flag_label.setPixmap(scaled_pixmap)
+            self.dataset_flag_label.setScaledContents(False)
+            
+            print(f"✅ 已加载数据集国旗图像: {os.path.basename(sample_image_path)}")
+            
+        except Exception as e:
+            self.dataset_flag_label.setText(f"❌ 加载失败: {e}")
+            print(f"❌ 加载数据集国旗图像失败: {e}")
     
     def save_cropped_image(self):
         """保存截取的区域"""
