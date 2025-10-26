@@ -284,8 +284,8 @@ class FlagDetectionSystem:
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         edges = cv2.Canny(gray, 50, 150)
         
-        # 使用霍夫线检测
-        lines = cv2.HoughLines(edges, 1, np.pi/180, threshold=100)
+        # 使用霍夫线检测，提高阈值减少误检
+        lines = cv2.HoughLines(edges, 1, np.pi/180, threshold=300)
         
         if lines is not None:
             # 分析线条交叉点
@@ -299,31 +299,36 @@ class FlagDetectionSystem:
                 elif abs(theta - np.pi/2) < np.pi/4:
                     vertical_lines.append(line[0])
             
-            # 如果有水平和垂直线条，可能是十字国旗
-            if len(horizontal_lines) > 0 and len(vertical_lines) > 0:
+            # 需要足够的线条数量，减少误检
+            if len(horizontal_lines) >= 3 and len(vertical_lines) >= 3:
                 # 估算十字位置
                 height, width = image.shape[:2]
                 center_x, center_y = width // 2, height // 2
                 
-                confidence = min(0.8, 0.4 + len(horizontal_lines) * len(vertical_lines) / 10)
+                # 更保守的置信度计算
+                confidence = min(0.4, 0.1 + len(horizontal_lines) * len(vertical_lines) / 50)
                 
-                detection = {
-                    'bbox': {
-                        'x1': float(center_x - 50),
-                        'y1': float(center_y - 30),
-                        'x2': float(center_x + 50),
-                        'y2': float(center_y + 30),
-                        'width': 100.0,
-                        'height': 60.0,
-                        'center_x': float(center_x),
-                        'center_y': float(center_y)
-                    },
-                    'confidence': confidence,
-                    'country': country,
-                    'method': 'cross_detection',
-                    'pattern': 'cross'
+                bbox = {
+                    'x1': float(center_x - 30),
+                    'y1': float(center_y - 20),
+                    'x2': float(center_x + 30),
+                    'y2': float(center_y + 20),
+                    'width': 60.0,
+                    'height': 40.0,
+                    'center_x': float(center_x),
+                    'center_y': float(center_y)
                 }
-                detections.append(detection)
+                
+                # 应用尺寸约束
+                if self.is_valid_flag_size(bbox):
+                    detection = {
+                        'bbox': bbox,
+                        'confidence': confidence,
+                        'country': country,
+                        'method': 'cross_detection',
+                        'pattern': 'cross'
+                    }
+                    detections.append(detection)
         
         return detections
     
