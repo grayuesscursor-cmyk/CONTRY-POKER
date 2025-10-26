@@ -1032,11 +1032,12 @@ class FlagRecognitionGUI(QMainWindow):
         # 创建滚动区域用于图片显示
         image_scroll = QScrollArea()
         image_scroll.setWidget(self.sample_image_label)
-        image_scroll.setWidgetResizable(True)
+        image_scroll.setWidgetResizable(False)  # 改为False，让图片保持原始大小
         image_scroll.setMinimumHeight(400)
         image_scroll.setMaximumHeight(600)
         image_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         image_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        image_scroll.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         
         image_group_layout.addWidget(image_scroll)
         right_layout.addWidget(image_group)
@@ -1136,24 +1137,10 @@ class FlagRecognitionGUI(QMainWindow):
                 self.sample_image_label.setText(f"无法加载图片: {os.path.basename(image_path)}")
                 return
             
-            # 获取标签的可用大小
-            label_size = self.sample_image_label.size()
-            if label_size.width() <= 0 or label_size.height() <= 0:
-                # 如果标签还没有正确初始化，使用默认大小
-                label_size = QSize(500, 400)
-            
-            # 计算合适的缩放比例，增加显示区域
-            max_width = min(500, label_size.width() - 20)
-            max_height = min(500, label_size.height() - 20)
-            
-            scaled_pixmap = pixmap.scaled(
-                max_width, max_height, 
-                Qt.AspectRatioMode.KeepAspectRatio, 
-                Qt.TransformationMode.SmoothTransformation
-            )
-            
-            self.sample_image_label.setPixmap(scaled_pixmap)
-            self.sample_image_label.setScaledContents(False)  # 保持比例
+            # 直接显示原始图片，让滚动区域处理滚动
+            self.sample_image_label.setPixmap(pixmap)
+            self.sample_image_label.setScaledContents(False)  # 保持原始比例
+            self.sample_image_label.setMinimumSize(pixmap.size())  # 设置最小大小为图片大小
             
         except Exception as e:
             self.sample_image_label.setText(f"显示失败: {e}")
