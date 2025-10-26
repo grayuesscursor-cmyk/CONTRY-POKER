@@ -71,7 +71,7 @@ class FlagDetectionSystem:
         
         return width_valid and height_valid
     
-    def detect_flags_in_image(self, image_path, confidence_threshold=0.7):
+    def detect_flags_in_image(self, image_path, confidence_threshold=0.3):
         """在图片中检测国旗"""
         if not os.path.exists(image_path):
             print(f"❌ 图片文件不存在: {image_path}")
@@ -174,7 +174,7 @@ class FlagDetectionSystem:
                         
                         # 应用尺寸约束
                         if self.is_valid_flag_size(bbox):
-                            confidence = min(0.5, 0.2 + area / 30000)  # 更保守的置信度
+                            confidence = min(0.7, 0.3 + area / 20000)  # 提高敏感度
                             
                             detection = {
                                 'bbox': bbox,
@@ -306,7 +306,7 @@ class FlagDetectionSystem:
                 center_x, center_y = width // 2, height // 2
                 
                 # 更保守的置信度计算
-                confidence = min(0.4, 0.1 + len(horizontal_lines) * len(vertical_lines) / 50)
+                confidence = min(0.6, 0.2 + len(horizontal_lines) * len(vertical_lines) / 20)
                 
                 bbox = {
                     'x1': float(center_x - 30),
@@ -425,7 +425,7 @@ class FlagDetectionSystem:
             # 模板匹配
             result = cv2.matchTemplate(image, template, cv2.TM_CCOEFF_NORMED)
             # 提高模板匹配的阈值
-            template_threshold = max(confidence_threshold, 0.8)
+            template_threshold = max(confidence_threshold, 0.4)
             locations = np.where(result >= template_threshold)
             
             # 获取国家名称
@@ -525,7 +525,7 @@ class FlagDetectionSystem:
                                 country = self.predict_country_by_colors(dominant_colors)
                                 if country:
                                     # 更保守的置信度计算
-                                    confidence = min(0.6, 0.2 + rectangularity * 0.3 + area / 50000)
+                                    confidence = min(0.8, 0.3 + rectangularity * 0.4 + area / 30000)
                                     
                                     detection = {
                                         'bbox': bbox,
