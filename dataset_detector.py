@@ -21,12 +21,19 @@ class FlagDetectionSystem:
         self.samples_dir = os.path.join(dataset_dir, "samples")
         self.annotations_dir = os.path.join(dataset_dir, "annotations")
         
+        # 加载国旗尺寸约束规则
+        self.flag_width = int(os.environ.get('FLAG_RECOGNITION_FLAG_WIDTH', '53'))
+        self.flag_height = int(os.environ.get('FLAG_RECOGNITION_FLAG_HEIGHT', '74'))
+        self.size_constraint = os.environ.get('FLAG_RECOGNITION_FLAG_SIZE_CONSTRAINT', '0') == '1'
+        
         # 加载数据集信息
         self.dataset_info = self.load_dataset_info()
         self.country_patterns = self.load_country_patterns()
         
         print(f"✅ 数据集加载完成: {self.dataset_info['total_samples']} 个样本")
         print(f"🌍 支持国家: {len(self.dataset_info['countries'])} 个")
+        if self.size_constraint:
+            print(f"📏 国旗尺寸约束: {self.flag_width}×{self.flag_height} 像素")
     
     def load_dataset_info(self):
         """加载数据集信息"""
@@ -46,6 +53,23 @@ class FlagDetectionSystem:
                 "samples": country_info.get("samples", 0)
             }
         return patterns
+    
+    def is_valid_flag_size(self, bbox):
+        """检查检测区域是否符合国旗尺寸约束"""
+        if not self.size_constraint:
+            return True
+        
+        width = bbox['width']
+        height = bbox['height']
+        
+        # 允许一定的误差范围（±20%）
+        width_tolerance = self.flag_width * 0.2
+        height_tolerance = self.flag_height * 0.2
+        
+        width_valid = abs(width - self.flag_width) <= width_tolerance
+        height_valid = abs(height - self.flag_height) <= height_tolerance
+        
+        return width_valid and height_valid
     
     def detect_flags_in_image(self, image_path, confidence_threshold=0.7):
         """在图片中检测国旗"""
@@ -137,25 +161,29 @@ class FlagDetectionSystem:
                     # 检查长宽比（国旗通常是矩形的）
                     aspect_ratio = w / h
                     if 0.5 < aspect_ratio < 2.0:
-                        confidence = min(0.5, 0.2 + area / 30000)  # 更保守的置信度
-                        
-                        detection = {
-                            'bbox': {
-                                'x1': float(x),
-                                'y1': float(y),
-                                'x2': float(x + w),
-                                'y2': float(y + h),
-                                'width': float(w),
-                                'height': float(h),
-                                'center_x': float(x + w / 2),
-                                'center_y': float(y + h / 2)
-                            },
-                            'confidence': confidence,
-                            'country': country,
-                            'method': 'color_pattern',
-                            'pattern': 'horizontal_stripes'
+                        bbox = {
+                            'x1': float(x),
+                            'y1': float(y),
+                            'x2': float(x + w),
+                            'y2': float(y + h),
+                            'width': float(w),
+                            'height': float(h),
+                            'center_x': float(x + w / 2),
+                            'center_y': float(y + h / 2)
                         }
-                        detections.append(detection)
+                        
+                        # 应用尺寸约束
+                        if self.is_valid_flag_size(bbox):
+                            confidence = min(0.5, 0.2 + area / 30000)  # 更保守的置信度
+                            
+                            detection = {
+                                'bbox': bbox,
+                                'confidence': confidence,
+                                'country': country,
+                                'method': 'color_pattern',
+                                'pattern': 'horizontal_stripes'
+                            }
+                            detections.append(detection)
         
         return detections
     
@@ -410,24 +438,28 @@ class FlagDetectionSystem:
                 h, w = template.shape[:2]
                 confidence = result[pt[1], pt[0]]
                 
-                detection = {
-                    'bbox': {
-                        'x1': float(pt[0]),
-                        'y1': float(pt[1]),
-                        'x2': float(pt[0] + w),
-                        'y2': float(pt[1] + h),
-                        'width': float(w),
-                        'height': float(h),
-                        'center_x': float(pt[0] + w / 2),
-                        'center_y': float(pt[1] + h / 2)
-                    },
-                    'confidence': float(confidence),
-                    'country': country,
-                    'method': 'template_matching',
-                    'pattern': 'template'
+                bbox = {
+                    'x1': float(pt[0]),
+                    'y1': float(pt[1]),
+                    'x2': float(pt[0] + w),
+                    'y2': float(pt[1] + h),
+                    'width': float(w),
+                    'height': float(h),
+                    'center_x': float(pt[0] + w / 2),
+                    'center_y': float(pt[1] + h / 2)
                 }
-                detections.append(detection)
-                detection_count += 1
+                
+                # 应用尺寸约束
+                if self.is_valid_flag_size(bbox):
+                    detection = {
+                        'bbox': bbox,
+                        'confidence': float(confidence),
+                        'country': country,
+                        'method': 'template_matching',
+                        'pattern': 'template'
+                    }
+                    detections.append(detection)
+                    detection_count += 1
         
         print(f"✅ 模板匹配完成，发现 {len(detections)} 个候选")
         return detections
@@ -466,34 +498,38 @@ class FlagDetectionSystem:
                     
                     # 矩形度应该比较高（国旗形状规整）
                     if rectangularity > 0.7:
-                        # 分析轮廓内的颜色
-                        roi = image[y:y+h, x:x+w]
-                        if roi.size > 0:
-                            dominant_colors = self.get_dominant_colors(roi)
-                            
-                            # 根据颜色推测国家
-                            country = self.predict_country_by_colors(dominant_colors)
-                            if country:
-                                # 更保守的置信度计算
-                                confidence = min(0.6, 0.2 + rectangularity * 0.3 + area / 50000)
+                        bbox = {
+                            'x1': float(x),
+                            'y1': float(y),
+                            'x2': float(x + w),
+                            'y2': float(y + h),
+                            'width': float(w),
+                            'height': float(h),
+                            'center_x': float(x + w / 2),
+                            'center_y': float(y + h / 2)
+                        }
+                        
+                        # 应用尺寸约束
+                        if self.is_valid_flag_size(bbox):
+                            # 分析轮廓内的颜色
+                            roi = image[y:y+h, x:x+w]
+                            if roi.size > 0:
+                                dominant_colors = self.get_dominant_colors(roi)
                                 
-                                detection = {
-                                    'bbox': {
-                                        'x1': float(x),
-                                        'y1': float(y),
-                                        'x2': float(x + w),
-                                        'y2': float(y + h),
-                                        'width': float(w),
-                                        'height': float(h),
-                                        'center_x': float(x + w / 2),
-                                        'center_y': float(y + h / 2)
-                                    },
-                                    'confidence': confidence,
-                                    'country': country,
-                                    'method': 'contour_analysis',
-                                    'pattern': 'contour'
-                                }
-                                detections.append(detection)
+                                # 根据颜色推测国家
+                                country = self.predict_country_by_colors(dominant_colors)
+                                if country:
+                                    # 更保守的置信度计算
+                                    confidence = min(0.6, 0.2 + rectangularity * 0.3 + area / 50000)
+                                    
+                                    detection = {
+                                        'bbox': bbox,
+                                        'confidence': confidence,
+                                        'country': country,
+                                        'method': 'contour_analysis',
+                                        'pattern': 'contour'
+                                    }
+                                    detections.append(detection)
         
         print(f"✅ 轮廓分析完成，发现 {len(detections)} 个候选")
         return detections

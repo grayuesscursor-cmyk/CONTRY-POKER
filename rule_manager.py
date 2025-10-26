@@ -17,7 +17,10 @@ def show_current_rules():
         '字体': os.environ.get('FLAG_RECOGNITION_FONT_FAMILY', '未设置'),
         '字体大小': os.environ.get('FLAG_RECOGNITION_FONT_SIZE', '未设置'),
         '字体颜色': os.environ.get('FLAG_RECOGNITION_FONT_COLOR', '未设置'),
-        '字体粗细': os.environ.get('FLAG_RECOGNITION_FONT_WEIGHT', '未设置')
+        '字体粗细': os.environ.get('FLAG_RECOGNITION_FONT_WEIGHT', '未设置'),
+        '国旗宽度': os.environ.get('FLAG_RECOGNITION_FLAG_WIDTH', '未设置'),
+        '国旗高度': os.environ.get('FLAG_RECOGNITION_FLAG_HEIGHT', '未设置'),
+        '尺寸约束': os.environ.get('FLAG_RECOGNITION_FLAG_SIZE_CONSTRAINT', '0') == '1'
     }
     
     for rule, value in rules.items():
@@ -53,7 +56,15 @@ def show_rule_options():
     print("   默认值: Arial 22号黑色粗体")
     print()
     
-    print("3. 其他规则（可扩展）")
+    print("3. 国旗检测尺寸约束")
+    print("   国旗宽度环境变量: FLAG_RECOGNITION_FLAG_WIDTH")
+    print("   国旗高度环境变量: FLAG_RECOGNITION_FLAG_HEIGHT")
+    print("   尺寸约束环境变量: FLAG_RECOGNITION_FLAG_SIZE_CONSTRAINT")
+    print("   说明: 限制检测区域为固定尺寸，提高检测准确性")
+    print("   默认值: 53, 74, 1 (启用)")
+    print()
+    
+    print("4. 其他规则（可扩展）")
     print("   可以添加更多环境变量来配置程序行为")
 
 def generate_rules_template():

@@ -55,7 +55,10 @@ def load_program_rules():
         'font_family': os.environ.get('FLAG_RECOGNITION_FONT_FAMILY', 'Arial'),
         'font_size': int(os.environ.get('FLAG_RECOGNITION_FONT_SIZE', '22')),
         'font_color': os.environ.get('FLAG_RECOGNITION_FONT_COLOR', 'black'),
-        'font_weight': os.environ.get('FLAG_RECOGNITION_FONT_WEIGHT', 'bold')
+        'font_weight': os.environ.get('FLAG_RECOGNITION_FONT_WEIGHT', 'bold'),
+        'flag_width': int(os.environ.get('FLAG_RECOGNITION_FLAG_WIDTH', '53')),
+        'flag_height': int(os.environ.get('FLAG_RECOGNITION_FLAG_HEIGHT', '74')),
+        'size_constraint': os.environ.get('FLAG_RECOGNITION_FLAG_SIZE_CONSTRAINT', '0') == '1'
     }
     print(f"📋 程序规则已加载: {rules}")
     return rules
